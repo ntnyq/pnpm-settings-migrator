@@ -1,6 +1,7 @@
 import { isArray, isPlainObject, isString } from '@ntnyq/utils'
 import { relative, resolve } from 'pathe'
 import type { PnpmWorkspace } from '../../../types'
+import { getPackageMapSection } from '../../../utils/package-maps'
 
 /**
  * Settings whose scalar paths are measured from the owning YAML directory.
@@ -156,15 +157,20 @@ export function rebaseIncludedSettings(
       } else if (key === 'patchedDependencies') {
         result = mapValues(value, entry => mapStrings(entry, path))
       } else if (key === 'catalog') {
-        result = mapValues(value, specifier)
+        const section = getPackageMapSection(key, value)
+        result = section
+          ? { ...section, entries: mapValues(section.entries, specifier) }
+          : mapValues(value, specifier)
       } else if (key === 'catalogs') {
         result = mapValues(value, entry => mapValues(entry, specifier))
       } else if (key === 'overrides') {
-        result = mapValues(value, entry =>
+        const section = getPackageMapSection(key, value)
+        const rules = mapValues(section?.rules ?? value, entry =>
           isString(entry)
             ? rebaseSpecifier(entry, { from, to, workspace: true })
             : entry,
         )
+        result = section ? { ...section, rules } : rules
       }
       return [key, result]
     }),

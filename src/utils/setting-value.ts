@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { isPlainObject, isString } from '@ntnyq/utils'
 import { YARN_PACKAGE_SELECTOR_PATTERN } from '../constants/yarn'
+import { getPackageMapSection } from './package-maps'
 
 /**
  * Recognize a full placeholder for an isolated linker's boolean hoist option.
@@ -74,7 +75,10 @@ export function isSameSetting(
     return false
   }
   if (key === 'overrides') {
-    return keepsOverrideOrder(before, after)
+    return keepsOverrideOrder(
+      getPackageMapSection('overrides', before)?.rules ?? before,
+      getPackageMapSection('overrides', after)?.rules ?? after,
+    )
   }
   if (key === 'packageConfigs' && after && typeof after === 'object') {
     return Object.entries(after).every(([project, config]) => {

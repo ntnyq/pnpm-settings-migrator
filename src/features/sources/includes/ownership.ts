@@ -141,12 +141,8 @@ export function selectOwnedSettings(
     } else {
       const entries = settingEntries(key, value)
       if (
-        entries.length === 0
-          ? !readonly
-          : entries.every(
-              ([slot]) =>
-                findSettingOwner(workspace, slot).readonly === readonly,
-            )
+        entries.some(([slot]) => findSettingOwner(workspace, slot).readonly) ===
+        readonly
       ) {
         Object.defineProperty(selected, key, {
           value: structuredClone(value),

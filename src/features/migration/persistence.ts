@@ -14,6 +14,7 @@ import type {
 } from '../../types'
 import { fsWriteFileIfChanged } from '../../utils/fs'
 import { containsMigratedValue } from '../../utils/merge'
+import { getOverrideRules } from '../../utils/package-maps'
 import { resolveSourceRuntimeVersion } from '../compatibility/runtime'
 import { cleanPackageJsonSettings } from '../sources/config'
 import { pruneNpmrc } from '../sources/npmrc'
@@ -287,7 +288,7 @@ export async function persistMigration(
   )
     .filter(([key, selector]) =>
       containsMigratedValue(
-        finalSettings.overrides?.[selector],
+        getOverrideRules(finalSettings.overrides)?.[selector],
         packageJson.value.resolutions?.[key],
       ),
     )

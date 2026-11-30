@@ -179,6 +179,16 @@ export interface PnpmNodeLinkerHoistPatterns {
 }
 
 /**
+ * Where the hoisted linker may place dependencies. The projects spelling
+ * was introduced in pnpm 12.25.0.
+ */
+export type PnpmHoistingLimits =
+  | 'none'
+  | 'workspaces'
+  | 'projects'
+  | 'dependencies'
+
+/**
  * Hoisted linker options introduced in pnpm 12.23.0.
  */
 export interface PnpmHoistedNodeLinkerSettings {
@@ -189,7 +199,7 @@ export interface PnpmHoistedNodeLinkerSettings {
   /**
    * Limit where dependencies can be hoisted. Null leaves the limit unset.
    */
-  hoistingLimits?: 'none' | 'workspaces' | 'dependencies' | null
+  hoistingLimits?: PnpmHoistingLimits | null
 }
 
 /**
@@ -237,6 +247,56 @@ export interface PnpmPackagePermissions {
    * String prompts are accepted only before 12.18; an empty list denies all.
    */
   skills?: boolean | string | string[] | null
+}
+
+/**
+ * Grouped overrides introduced in pnpm 12.24.0.
+ */
+export interface PnpmOverrideSettings {
+  /**
+   * Dependency override selectors and specifiers.
+   */
+  rules: Record<string, string>
+  /**
+   * Policy for unused overrides, taking precedence over warnUnusedOverrides.
+   */
+  unused?: 'warn' | 'ignore'
+}
+
+/**
+ * Grouped default catalog introduced in pnpm 12.24.0.
+ */
+export interface PnpmCatalogSettings {
+  /**
+   * Dependency versions in the default catalog.
+   */
+  entries: Record<string, string>
+  /**
+   * Catalog behavior for add and update, taking precedence over catalogMode.
+   */
+  mode?: 'manual' | 'strict' | 'prefer'
+  /**
+   * Catalog to save to, taking precedence over saveCatalogName.
+   */
+  defaultSaveTarget?: string
+  /**
+   * Policy for unused catalog entries, taking precedence over catalogPrune.
+   */
+  unused?: 'ignore' | 'prune'
+}
+
+/**
+ * Grouped dependency permissions introduced in pnpm 12.24.0.
+ */
+export interface PnpmPermissionSettings {
+  /**
+   * Per-dependency capability decisions.
+   */
+  rules: Record<string, PnpmPackagePermissions>
+  /**
+   * Policy for permissions with no matching dependency.
+   */
+  unused?: 'warn' | 'ignore' | null
 }
 
 /**
@@ -343,7 +403,10 @@ export interface PnpmSettingsV12 {
    * Per-dependency build and agent skill permissions (pnpm 12.11+).
    * A null package entry is accepted only before 12.18.
    */
-  permissions?: Record<string, PnpmPackagePermissions | null> | null
+  permissions?:
+    | Record<string, PnpmPackagePermissions | null>
+    | PnpmPermissionSettings
+    | null
   /**
    * Agent skill linking options (pnpm 12.11+).
    */

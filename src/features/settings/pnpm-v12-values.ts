@@ -6,6 +6,7 @@ import {
   PNPM_V12_15_MINIMUM_VERSION,
   PNPM_V12_19_MINIMUM_VERSION,
   PNPM_V12_23_MINIMUM_VERSION,
+  PNPM_V12_25_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { isIsolatedHoistPlaceholder } from '../../utils/setting-value'
@@ -180,7 +181,12 @@ function hasInvalidNodeLinkerOptions(
           (entry !== null &&
             (!isString(entry) ||
               (!entry.includes('${') &&
-                !['none', 'workspaces', 'dependencies'].includes(entry)))),
+                !['none', 'workspaces', 'dependencies'].includes(entry) &&
+                (entry !== 'projects' ||
+                  !supportsMinimumVersion(
+                    target.version,
+                    PNPM_V12_25_MINIMUM_VERSION,
+                  ))))),
       )
     case 'pnp':
       return Object.entries(options).some(

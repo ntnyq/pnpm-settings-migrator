@@ -174,6 +174,18 @@ export const PNPM_V11_29_MINIMUM_VERSION = [11, 29, 0] as const
 export const PNPM_V12_23_MINIMUM_VERSION = [12, 23, 0] as const
 
 /**
+ * Release accepting grouped package maps and rejecting multiple override parents.
+ */
+// eslint-disable-next-line no-magic-numbers -- Exact release components are capability data.
+export const PNPM_V12_24_MINIMUM_VERSION = [12, 24, 0] as const
+
+/**
+ * Release accepting the projects hoisting limit.
+ */
+// eslint-disable-next-line no-magic-numbers -- Exact release components are capability data.
+export const PNPM_V12_25_MINIMUM_VERSION = [12, 25, 0] as const
+
+/**
  * Non-optional Python arrays that no longer deserialize null from pnpm 12.18.
  */
 export const PNPM_PYTHON_ARRAY_SETTINGS: readonly string[] = [

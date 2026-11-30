@@ -27,6 +27,8 @@ import { verifyPnpm12_19 } from './verify-pnpm-12.19'
 import { verifyPnpm12_20 } from './verify-pnpm-12.20'
 import { verifyPnpm12_21 } from './verify-pnpm-12.21'
 import { verifyPnpm12_23 } from './verify-pnpm-12.23'
+import { verifyPnpm12_24 } from './verify-pnpm-12.24'
+import { verifyPnpm12_25 } from './verify-pnpm-12.25'
 import { verifyConfigShapes } from './verify-pnpm-config-shapes'
 import { verifyGlobalPackagesConfig } from './verify-pnpm-global-packages'
 import { verifyIgnoredWorkspaceSettings } from './verify-pnpm-ignored-settings'
@@ -318,6 +320,8 @@ await Promise.all(
     await verifyWorkspaceIncludes(version, runPnpm)
     await verifyPnpm11_29(version, runPnpm)
     await verifyPnpm12_23(version, runPnpm)
+    await verifyPnpm12_24(version, runPnpm)
+    await verifyPnpm12_25(version, runPnpm)
     if (
       supportsMinimumVersion(parsedVersion, PNPM_V11_28_MINIMUM_VERSION) ||
       supportsMinimumVersion(parsedVersion, PNPM_V12_7_MINIMUM_VERSION)

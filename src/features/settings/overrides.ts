@@ -2,8 +2,10 @@ import { isPlainObject, isString } from '@ntnyq/utils'
 import {
   OVERRIDE_PACKAGE_NAME_PATTERN,
   PNPM_V12_17_MINIMUM_VERSION,
+  PNPM_V12_24_MINIMUM_VERSION,
 } from '../../constants'
 import type { OverrideGrammar, ResolvedPnpmTarget } from '../../types'
+import { getPackageMapSection } from '../../utils/package-maps'
 import { supportsMinimumVersion } from '../compatibility/version'
 
 /**
@@ -57,17 +59,39 @@ function hasIncompatiblePart(
  *
  * @param value - Root or per-project override map
  * @param target - Release controlling selector parsing and matching
+ * @param root - Whether this map is the workspace-level overrides setting
  *
  * @returns Whether the entire map must stay in its source
  */
 function hasInvalidOverrideMap(
   value: unknown,
   target: ResolvedPnpmTarget,
+  root = false,
 ): boolean {
   if (value === null) {
     return false
   }
   if (!isPlainObject(value)) {
+    return true
+  }
+  const supportsGrouped = supportsMinimumVersion(
+    target.version,
+    PNPM_V12_24_MINIMUM_VERSION,
+  )
+  const section = getPackageMapSection('overrides', value)
+  if (
+    section &&
+    (!root ||
+      !supportsGrouped ||
+      Object.entries(section).some(
+        ([key, entry]) =>
+          key !== 'rules' &&
+          (key !== 'unused' ||
+            (entry !== 'warn' &&
+              entry !== 'ignore' &&
+              !(isString(entry) && entry.includes('${')))),
+      ))
+  ) {
     return true
   }
   let grammar: OverrideGrammar = 'legacy'
@@ -79,19 +103,23 @@ function hasInvalidOverrideMap(
   ) {
     grammar = 'common'
   }
-  return Object.entries(value).some(([selector, specifier]) => {
+  const rules = section ? (section.rules as Record<string, unknown>) : value
+  return Object.entries(rules).some(([selector, specifier]) => {
     if (!isString(specifier)) {
       return true
     }
     // pnpm skips range comparators such as pkg@>=1 and pkg@1 || >2.
     const key = selector.trim()
-    const parentEnd = key.search(/(?<=[^ |@])>/u)
+    const delimiter = /(?<=[^ |@])>/u
+    const parentEnd = key.search(delimiter)
     if (parentEnd < 0) {
       return hasIncompatiblePart(key, grammar, 'standalone')
     }
+    const child = key.slice(parentEnd + 1)
     return (
+      (supportsGrouped && delimiter.test(child)) ||
       hasIncompatiblePart(key.slice(0, parentEnd), grammar, 'parent') ||
-      hasIncompatiblePart(key.slice(parentEnd + 1), grammar, 'child')
+      hasIncompatiblePart(child, grammar, 'child')
     )
   })
 }
@@ -118,5 +146,5 @@ export function hasIncompatibleOverrides(
         hasInvalidOverrideMap(entry.overrides, target),
     )
   }
-  return key === 'overrides' && hasInvalidOverrideMap(value, target)
+  return key === 'overrides' && hasInvalidOverrideMap(value, target, true)
 }
