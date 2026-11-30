@@ -8,6 +8,7 @@ import {
   PNPM_V12_5_1_MINIMUM_VERSION,
   PNPM_V12_12_1_MINIMUM_VERSION,
   PNPM_V12_16_MINIMUM_VERSION,
+  PNPM_V12_25_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { supportsMinimumVersion } from '../compatibility/version'
@@ -26,7 +27,7 @@ const MIN_TASK_PRIORITY = -2_147_483_648
 const MAX_TASK_PRIORITY = 2_147_483_647
 
 /**
- * Validate the fields newly consumed or ignored by pnpm 12.16.
+ * Validate scalar settings with release-specific compatibility.
  *
  * @param key - Canonical setting name
  * @param value - Untrusted source value
@@ -34,11 +35,14 @@ const MAX_TASK_PRIORITY = 2_147_483_647
  *
  * @returns Whether the setting cannot be represented for this target
  */
-function hasInvalidV12_16Value(
+function hasInvalidVersionedScalarValue(
   key: string,
   value: unknown,
   target: ResolvedPnpmTarget,
 ): boolean {
+  if (key === 'hoistingLimits' && value === 'projects') {
+    return !supportsMinimumVersion(target.version, PNPM_V12_25_MINIMUM_VERSION)
+  }
   if (!supportsMinimumVersion(target.version, PNPM_V12_16_MINIMUM_VERSION)) {
     return false
   }
@@ -122,7 +126,7 @@ function hasInvalidReleaseValue(
   value: unknown,
   target: ResolvedPnpmTarget,
 ): boolean {
-  if (hasInvalidV12_16Value(key, value, target)) {
+  if (hasInvalidVersionedScalarValue(key, value, target)) {
     return true
   }
   if (

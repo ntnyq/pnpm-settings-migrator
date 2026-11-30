@@ -66,7 +66,10 @@ function distributeSettings(
         Reflect.set(distributed.get(owner)!, key, value)
       }
     }
-    for (const [slot, entry] of settingEntries(key, value)) {
+    const entries = settingEntries(key, value)
+    for (const [slot, entry] of key === 'catalogs'
+      ? entries
+      : entries.slice(0, 1)) {
       const owner = findSettingOwner(workspace, slot)
       if (!owner.readonly) {
         const destination = distributed.get(owner)!

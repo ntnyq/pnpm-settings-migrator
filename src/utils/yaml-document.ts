@@ -37,25 +37,28 @@ function findOrderedOverrides(
   aliases: Map<Alias, Node>,
 ): Set<Node> {
   const ordered = new Set<Node>()
-  const protect = (node: unknown): void => {
+  const protect = (node: unknown, allowSection = false): void => {
     if (!isNode(node) || ordered.has(node)) {
       return
     }
     if (isAlias(node)) {
       ordered.add(node)
-      protect(node.resolve(document))
-      protect(aliases.get(node))
+      protect(node.resolve(document), allowSection)
+      protect(aliases.get(node), allowSection)
     } else if (isSeq(node)) {
       ordered.add(node)
-      node.items.forEach(protect)
+      node.items.forEach(item => protect(item, allowSection))
     } else if (isMap(node)) {
       const merges = node.items.filter(pair => isMergeKey(pair.key))
       const keys = node.items.map(item =>
         String(isScalar(item.key) ? item.key.value : item.key),
       )
+      if (allowSection) {
+        protect(node.get('rules', true))
+      }
       if (merges.length || hasOrderedSelectors(keys)) {
         ordered.add(node)
-        merges.forEach(pair => protect(pair.value))
+        merges.forEach(pair => protect(pair.value, allowSection))
       }
     }
   }
@@ -63,7 +66,7 @@ function findOrderedOverrides(
     visit(root, {
       Pair(_, pair) {
         if ((isScalar(pair.key) ? pair.key.value : pair.key) === 'overrides') {
-          protect(pair.value)
+          protect(pair.value, true)
         }
       },
     })
@@ -117,6 +120,10 @@ function setWorkspaceValue(
   key: string,
   value: unknown,
 ): void {
+  if (isMap(document.contents) && document.contents.items.length === 0) {
+    // pnpm's workspace writer needs block keys to edit populated sections.
+    document.contents.flow = false
+  }
   document.set(key, value)
   if (
     key === 'nodeLinker' &&

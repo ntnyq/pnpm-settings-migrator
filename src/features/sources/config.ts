@@ -13,6 +13,7 @@ import type {
 } from '../../types'
 import { fsReadFile } from '../../utils/fs'
 import { mergeByStrategy } from '../../utils/merge'
+import { getOverrideRules } from '../../utils/package-maps'
 import { isIsolatedHoistPlaceholder } from '../../utils/setting-value'
 import { supportsMinimumVersion } from '../compatibility/version'
 import {
@@ -171,7 +172,7 @@ export function resolvePackageJsonSettings(
     target,
     yarnResolutions ? packageJson.resolutions : undefined,
     selected.issues.incompatible.includes('overrides')
-      ? packageJson.pnpm?.overrides
+      ? getOverrideRules(packageJson.pnpm?.overrides)
       : undefined,
   )
   const migrateYarnResolutions = Object.keys(resolutions.selectors).length > 0

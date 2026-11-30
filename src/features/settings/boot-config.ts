@@ -8,8 +8,10 @@ import {
 import {
   PNPM_V11_28_7_MINIMUM_VERSION,
   PNPM_V12_15_MINIMUM_VERSION,
+  PNPM_V12_24_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
+import { getPackageMapSection } from '../../utils/package-maps'
 import { supportsMinimumVersion } from '../compatibility/version'
 import { parseIncludeSettings } from '../sources/includes/selectors'
 
@@ -65,9 +67,14 @@ function hasInvalidBootConfig(value: unknown): boolean {
  *
  * @param key - Default or named catalog setting
  * @param value - Untrusted catalog container
+ * @param target - Release controlling the default catalog shape
  * @returns Whether a complete catalog value must remain in its source
  */
-function hasInvalidCatalogs(key: string, value: unknown): boolean {
+function hasInvalidCatalogs(
+  key: string,
+  value: unknown,
+  target: ResolvedPnpmTarget,
+): boolean {
   if (value === null) {
     return false
   }
@@ -75,6 +82,31 @@ function hasInvalidCatalogs(key: string, value: unknown): boolean {
     return true
   }
   if (key === 'catalog') {
+    const section = getPackageMapSection(key, value)
+    if (
+      section &&
+      supportsMinimumVersion(target.version, PNPM_V12_24_MINIMUM_VERSION)
+    ) {
+      return Object.entries(section).some(([field, entry]) => {
+        switch (field) {
+          case 'entries':
+            return !Object.values(entry as Record<string, unknown>).every(
+              isString,
+            )
+          case 'mode':
+            return (
+              !isString(entry) ||
+              !['manual', 'strict', 'prefer'].includes(entry)
+            )
+          case 'unused':
+            return entry !== 'ignore' && entry !== 'prune'
+          case 'defaultSaveTarget':
+            return !isString(entry)
+          default:
+            return true
+        }
+      })
+    }
     return !Object.values(value).every(isString)
   }
   return Object.values(value).some(
@@ -106,9 +138,10 @@ export function hasIncompatibleBootSetting(
   }
   if (
     ['catalog', 'catalogs'].includes(key) &&
-    supportsMinimumVersion(target.version, PNPM_V12_15_MINIMUM_VERSION)
+    (supportsMinimumVersion(target.version, PNPM_V12_15_MINIMUM_VERSION) ||
+      (key === 'catalog' && getPackageMapSection(key, value)))
   ) {
-    return hasInvalidCatalogs(key, value)
+    return hasInvalidCatalogs(key, value, target)
   }
   if (key === 'include') {
     if (!supportsMinimumVersion(target.version, PNPM_V12_15_MINIMUM_VERSION)) {

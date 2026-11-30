@@ -9,6 +9,7 @@ import {
 import { defu } from 'defu'
 import { ORDERED_FILTER_SETTINGS } from '../constants'
 import type { PnpmWorkspace, MergeStrategy } from '../types'
+import { getPackageMapSection, PACKAGE_MAP_MARKERS } from './package-maps'
 import { keepsOverrideOrder, isSameSetting } from './setting-value'
 
 /**
@@ -149,8 +150,8 @@ function mergeWithArrayDedupe(
 /**
  * Merge two objects based on the specified strategy.
  *
- * @param existing - Existing pnpm-workspace.yaml content
- * @param incoming - New settings from package.json and .npmrc
+ * @param workspace - Existing pnpm-workspace.yaml content
+ * @param additions - New settings from package.json and .npmrc
  * @param strategy - Merge strategy to use
  *
  * @returns Merged pnpm workspace configuration
@@ -171,10 +172,28 @@ function mergeWithArrayDedupe(
  * ```
  */
 export function mergeByStrategy(
-  existing: PnpmWorkspace,
-  incoming: PnpmWorkspace,
+  workspace: PnpmWorkspace,
+  additions: PnpmWorkspace,
   strategy: MergeStrategy,
 ): PnpmWorkspace {
+  let existing = workspace
+  let incoming = additions
+  for (const key of ['catalog', 'overrides', 'permissions'] as const) {
+    const first = workspace[key]
+    const second = additions[key]
+    if (isPlainObject(first) && isPlainObject(second)) {
+      const marker = PACKAGE_MAP_MARKERS[key]
+      const firstSection = getPackageMapSection(key, first)
+      const secondSection = getPackageMapSection(key, second)
+      if (firstSection && !secondSection) {
+        incoming = incoming === additions ? { ...additions } : incoming
+        Reflect.set(incoming, key, { [marker]: second })
+      } else if (secondSection && !firstSection) {
+        existing = existing === workspace ? { ...workspace } : existing
+        Reflect.set(existing, key, { [marker]: first })
+      }
+    }
+  }
   const existingLinker = existing.nodeLinker
   const incomingLinker = incoming.nodeLinker
   // Linker options belong to their selected type and cannot be combined.
@@ -289,5 +308,31 @@ export function containsMigratedValue(
   expected: unknown,
   key?: string,
 ): boolean {
+  if (
+    (key === 'catalog' || key === 'overrides' || key === 'permissions') &&
+    isPlainObject(actual) &&
+    isPlainObject(expected)
+  ) {
+    const marker = PACKAGE_MAP_MARKERS[key]
+    const actualSection = getPackageMapSection(key, actual)
+    const expectedSection = getPackageMapSection(key, expected)
+    if (actualSection || expectedSection) {
+      if (expectedSection && !actualSection) {
+        return false
+      }
+      return (
+        (key !== 'overrides' ||
+          keepsOverrideOrder(
+            actualSection?.[marker] ?? actual,
+            expectedSection?.[marker] ?? expected,
+          )) &&
+        containsValue(
+          actualSection ?? { [marker]: actual },
+          expectedSection ?? { [marker]: expected },
+          [],
+        )
+      )
+    }
+  }
   return containsValue(actual, expected, key === undefined ? [] : [key])
 }

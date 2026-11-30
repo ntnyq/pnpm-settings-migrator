@@ -1,5 +1,10 @@
 import type { PnpmSettings } from '@pnpm/types'
-import type { PnpmSettingsV12 } from './pnpm-v12'
+import type {
+  PnpmCatalogSettings,
+  PnpmHoistingLimits,
+  PnpmOverrideSettings,
+  PnpmSettingsV12,
+} from './pnpm-v12'
 
 /**
  * legacy `pnpm-workspace` types
@@ -190,10 +195,12 @@ export type PnpmWorkspace = Omit<
   | 'access'
   | 'autoInstallPeersFromHighestMatch'
   | 'externalDependencies'
+  | 'hoistingLimits'
   | 'httpProxy'
   | 'httpsProxy'
   | 'lockfile'
   | 'noProxy'
+  | 'overrides'
   | 'nodeLinker'
   | 'provenance'
   | 'registries'
@@ -206,4 +213,17 @@ export type PnpmWorkspace = Omit<
   PnpmSettingsDeprecated &
   PnpmSettingsV11 &
   PnpmSettingsV12 &
-  PnpmWorkspaceLegacy
+  Omit<PnpmWorkspaceLegacy, 'catalog'> & {
+    /**
+     * Default catalog entries in flat form or grouped with options (12.24+).
+     */
+    catalog?: Record<string, string> | PnpmCatalogSettings
+    /**
+     * Override selectors in flat form or grouped with their policy (12.24+).
+     */
+    overrides?: Record<string, string> | PnpmOverrideSettings
+    /**
+     * Hoisted linker limit. The projects spelling requires pnpm 12.25+.
+     */
+    hoistingLimits?: PnpmHoistingLimits | null
+  }

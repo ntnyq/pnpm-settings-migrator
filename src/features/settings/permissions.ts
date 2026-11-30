@@ -1,6 +1,10 @@
 import { isArray, isBoolean, isString } from '@ntnyq/utils'
-import { PNPM_V12_18_MINIMUM_VERSION } from '../../constants'
+import {
+  PNPM_V12_18_MINIMUM_VERSION,
+  PNPM_V12_24_MINIMUM_VERSION,
+} from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
+import { getPackageMapSection } from '../../utils/package-maps'
 import { supportsMinimumVersion } from '../compatibility/version'
 
 /**
@@ -61,7 +65,25 @@ export function hasInvalidPermissionSettings(
     return true
   }
   if (key === 'permissions') {
-    return Object.values(value).some(entry =>
+    const section = supportsMinimumVersion(
+      target.version,
+      PNPM_V12_24_MINIMUM_VERSION,
+    )
+      ? getPackageMapSection('permissions', value)
+      : undefined
+    if (
+      section &&
+      Object.entries(section).some(
+        ([field, entry]) =>
+          field !== 'rules' &&
+          (field !== 'unused' ||
+            (entry !== null && entry !== 'warn' && entry !== 'ignore')),
+      )
+    ) {
+      return true
+    }
+    const rules = section ? (section.rules as Record<string, unknown>) : value
+    return Object.values(rules).some(entry =>
       hasInvalidPackagePermissions(entry, target),
     )
   }

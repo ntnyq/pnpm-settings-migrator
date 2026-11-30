@@ -1,10 +1,15 @@
 import { isArray, isPlainObject, isString } from '@ntnyq/utils'
-import { PROJECT_REFUSED_SETTINGS } from '../../../constants'
+import {
+  PNPM_V12_24_MINIMUM_VERSION,
+  PROJECT_REFUSED_SETTINGS,
+} from '../../../constants'
 import type {
   PnpmIncludeSettings,
   PnpmWorkspace,
   ResolvedPnpmTarget,
 } from '../../../types'
+import { getPackageMapSection } from '../../../utils/package-maps'
+import { supportsMinimumVersion } from '../../compatibility/version'
 
 /**
  * Reject the two mutually exclusive spellings of the default catalog.
@@ -69,6 +74,17 @@ const PACKAGE_REFUSED_SETTINGS = new Set([
 ])
 
 /**
+ * Include selectors for options that own a separate slot from their package map.
+ */
+const GROUPED_OPTION_SLOTS = new Map([
+  ['catalog.mode', 'catalogMode'],
+  ['catalog.defaultSaveTarget', 'saveCatalogName'],
+  ['catalog.unused', 'catalogPrune'],
+  ['overrides.unused', 'warnUnusedOverrides'],
+  ['permissions.unused', 'permissions.unused'],
+])
+
+/**
  * Resolve aliases and catalogs to pnpm's ownership slot spelling.
  *
  * @param key - Canonical setting or catalog selector
@@ -84,6 +100,9 @@ export function settingSlot(key: string): string {
   }
   if (key.startsWith('catalogs.')) {
     return `catalog:${key.slice('catalogs.'.length)}`
+  }
+  if (GROUPED_OPTION_SLOTS.has(key)) {
+    return `setting:${GROUPED_OPTION_SLOTS.get(key)}`
   }
   return `setting:${Object.hasOwn(SETTING_ALIASES, key) ? SETTING_ALIASES[key] : key}`
 }
@@ -126,7 +145,20 @@ export function settingEntries(
       entry,
     ])
   }
-  return [[settingSlot(key), value]]
+  const entries: [string, unknown][] = [[settingSlot(key), value]]
+  if (key === 'catalog' || key === 'overrides' || key === 'permissions') {
+    const section = getPackageMapSection(key, value)
+    for (const [field, option] of Object.entries(section ?? {})) {
+      const selector = `${key}.${field}`
+      if (
+        GROUPED_OPTION_SLOTS.has(selector) &&
+        (key === 'catalog' || isString(option))
+      ) {
+        entries.push([settingSlot(selector), option])
+      }
+    }
+  }
+  return entries
 }
 
 /**
@@ -151,11 +183,15 @@ function assertIncludeSelectors(
   for (const selector of selectors) {
     const catalog =
       selector.startsWith('catalogs.') && selector.length > 'catalogs.'.length
+    const groupedOption =
+      GROUPED_OPTION_SLOTS.has(selector) &&
+      supportsMinimumVersion(target.version, PNPM_V12_24_MINIMUM_VERSION)
     if (
       !selector ||
       selector === 'include' ||
-      (!catalog && selector.includes('.')) ||
+      (!catalog && !groupedOption && selector.includes('.')) ||
       (!catalog &&
+        !groupedOption &&
         !target.workspaceSettings.has(selector) &&
         !PROJECT_REFUSED_SETTINGS.has(selector))
     ) {
