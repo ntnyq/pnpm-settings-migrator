@@ -39,6 +39,7 @@ describe('pnpm 12.24 package maps', () => {
       warnUnusedOverrides: true,
     }
     await writePackageJson({ packageManager: `pnpm@${targetVersion}`, pnpm })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir })).warnings,
     ).toStrictEqual([])
@@ -59,6 +60,7 @@ describe('pnpm 12.24 package maps', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -88,6 +90,7 @@ describe('pnpm 12.24 package maps', () => {
   ])('retains an invalid section in full %j', async pnpm => {
     await writePackageJson({ pnpm: { ...pnpm, saveExact: true } })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -104,6 +107,7 @@ describe('pnpm 12.24 package maps', () => {
       permissions: { rules: { build: false }, unused: { skills: false } },
     }
     await writePackageJson({ pnpm })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
@@ -120,6 +124,7 @@ describe('pnpm 12.24 package maps', () => {
     }
     await writePackageJson({ pnpm })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(pnpm)
     expect(
@@ -133,6 +138,7 @@ describe('pnpm 12.24 package maps', () => {
       const workspace = stringify({ catalog: grouped.catalog })
       await writeWorkspaceYaml(workspace)
       await writePackageJson({ pnpm: { saveExact: true } })
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: version }),
       ).rejects.toThrow(/catalog/u)
@@ -166,6 +172,7 @@ describe('pnpm 12.24 package maps', () => {
       })
       await migratePnpmSettings({ cwd: testDir, targetVersion: version })
       const { pnpm } = JSON.parse(await readWorkspaceFile('package.json'))
+
       expect(pnpm).toStrictEqual(retained)
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -212,6 +219,7 @@ describe('pnpm 12.24 package maps', () => {
         strategy,
         yarnResolutions: true,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         catalog: {
           ...grouped.catalog,
@@ -226,9 +234,11 @@ describe('pnpm 12.24 package maps', () => {
           rules: { ...grouped.permissions.rules, other: { build: false } },
         },
       })
+
       const { pnpm = {}, resolutions } = JSON.parse(
         await readWorkspaceFile('package.json'),
       )
+
       expect(resolutions).toBeUndefined()
       expect(pnpm).toStrictEqual(
         Object.fromEntries(retained.map(key => [key, incoming[key]])),
@@ -244,6 +254,7 @@ describe('pnpm 12.24 package maps', () => {
     await writePackageJson({ pnpm: { overrides: { other: '3.0.0' } } })
     await migratePnpmSettings({ cwd: testDir, targetVersion, sortKeys: true })
     const { overrides } = parse(await readWorkspaceFile('pnpm-workspace.yaml'))
+
     expect(Object.keys(overrides.rules)).toStrictEqual([
       ...Object.keys(rules),
       'other',
@@ -275,11 +286,14 @@ describe('pnpm 12.24 package maps', () => {
         overrides: { ...grouped.overrides, rules: { local: 'link:./local' } },
       },
     })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({ include })
+
     const fragment = await readWorkspaceFile('config/packages.yaml')
+
     expect(fragment).toMatch(/^catalog:\n/u)
     expect(parse(fragment)).toStrictEqual({
       ...grouped,
@@ -301,6 +315,7 @@ describe('pnpm 12.24 package maps', () => {
       'warnUnusedOverrides: true\n',
     )
     await writePackageJson({ pnpm: { overrides: grouped.overrides } })
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion }),
     ).rejects.toThrow(/conflicting ownership.*warnUnusedOverrides/u)
@@ -323,6 +338,7 @@ describe('pnpm 12.24 package maps', () => {
     await writeWorkspaceYaml(stringify(workspace))
     await writePackageJson({ pnpm })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings.join()).toContain('read-only config dependency')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(workspace)
     expect(

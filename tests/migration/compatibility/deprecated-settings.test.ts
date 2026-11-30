@@ -34,6 +34,7 @@ describe('migratePnpmSettings/deprecated settings', () => {
             replaceDeprecated: true,
           }
           const result = await migratePnpmSettings(options)
+
           expect(
             isDeepStrictEqual(
               Object.getOwnPropertyDescriptors(Object.prototype),
@@ -65,6 +66,7 @@ describe('migratePnpmSettings/deprecated settings', () => {
         await writeWorkspaceYaml(workspace)
         await writePackageJson({ pnpm: { saveExact: true } })
         const manifest = await readWorkspaceFile('package.json')
+
         await expect(
           migratePnpmSettings({
             cwd: testDir,
@@ -132,7 +134,9 @@ describe('migratePnpmSettings/deprecated settings', () => {
       },
       virtualStoreType: 'project',
     })
+
     const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(packageJson.pnpm).toBeUndefined()
   })
 
@@ -432,7 +436,9 @@ describe('migratePnpmSettings/deprecated settings', () => {
         [registryUrl]: { prefix: 'mirror', scopes: ['@internal'] },
       },
     })
+
     const messages = result.warnings
+
     expect(messages).toContain(
       `namedRegistries was kept because ${registryUrl} already declares prefix mirror.`,
     )

@@ -35,15 +35,18 @@ describe('pnpm v12 ignored workspace settings', () => {
           await writePackageJson({ pnpm: { ...ignored, saveExact: true } })
           const options = { cwd: testDir, targetVersion, strategy }
           const result = await migratePnpmSettings(options)
+
           await expect(readWorkspaceYaml()).resolves.toStrictEqual({
             saveExact: true,
           })
           expect(
             JSON.parse(await readWorkspaceFile('package.json')).pnpm,
           ).toStrictEqual(ignored)
+
           for (const key of Object.keys(ignored)) {
             expect(result.warnings.join()).toContain(`"${key}"`)
           }
+
           await expect(migratePnpmSettings(options)).resolves.toMatchObject({
             changedFiles: [],
           })
@@ -58,6 +61,7 @@ describe('pnpm v12 ignored workspace settings', () => {
           cwd: testDir,
           targetVersion,
         })
+
         await expect(readWorkspaceFile('.npmrc')).resolves.toBe(retained)
         await expect(readWorkspaceYaml()).resolves.toStrictEqual({
           saveExact: true,
@@ -72,6 +76,7 @@ describe('pnpm v12 ignored workspace settings', () => {
           await writeWorkspaceYaml(original)
           await writePackageJson({ pnpm: { saveExact: true } })
           const manifest = await readWorkspaceFile('package.json')
+
           await expect(
             migratePnpmSettings({ cwd: testDir, targetVersion }),
           ).rejects.toThrow(key)
@@ -89,6 +94,7 @@ describe('pnpm v12 ignored workspace settings', () => {
   it('keeps production migration available for v11', async () => {
     await writeNpmrc('production=true\n')
     await migratePnpmSettings({ cwd: testDir, compatibility: 'v11' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       production: true,
     })

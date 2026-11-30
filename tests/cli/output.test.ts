@@ -166,6 +166,7 @@ describe('cli output', () => {
       pnpm: { pipelineBase: 'main' },
     })
     const result = await runCli('--target-version', '12.4.0')
+
     expect(result.code).toBe(0)
     expect(result.stderr).toBe('')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
@@ -209,6 +210,7 @@ describe('cli output', () => {
       '--target-version',
       '12.4.0',
     )
+
     expect(result.code).toBe(1)
     expect(result.stderr).toContain(
       'targetVersion 12.4.0 conflicts with compatibility v11',
@@ -234,6 +236,7 @@ describe('cli output', () => {
     'prints one line for an unchanged workspace containing only %s',
     async (file, content) => {
       await writeWorkspaceFile(file, content)
+
       await expect(runCli()).resolves.toStrictEqual({
         code: 0,
         stdout: 'ℹ No changes needed.\n',
@@ -244,6 +247,7 @@ describe('cli output', () => {
 
   it('prints a summary and separated diff blocks, then one line on rerun', async () => {
     await writePackageJson({ pnpm: { saveExact: true, nodeLinker: 'hoisted' } })
+
     await expect(runCli()).resolves.toStrictEqual({
       code: 0,
       stdout:
@@ -266,6 +270,7 @@ describe('cli output', () => {
 
   it('keeps the summary when the diff is hidden', async () => {
     await writeNpmrc('save-exact=true\n')
+
     await expect(runCli('--no-show-changes')).resolves.toStrictEqual({
       code: 0,
       stdout: '✔ 1 setting changed\n',
@@ -276,6 +281,7 @@ describe('cli output', () => {
   it('reports source cleanup when workspace settings already match', async () => {
     await writeWorkspaceYaml('saveExact: true\n')
     await writePackageJson({ pnpm: { saveExact: true } })
+
     await expect(runCli()).resolves.toStrictEqual({
       code: 0,
       stdout: '✔ Migration completed. Source settings cleaned up.\n',
@@ -286,6 +292,7 @@ describe('cli output', () => {
   it('reports runtime-only destination changes', async () => {
     await writeWorkspaceYaml('{}\n')
     await writePackageJson({ pnpm: { useNodeVersion: '22.19.0' } })
+
     await expect(
       runCli('--compatibility', 'v11', '--no-clean-package-json'),
     ).resolves.toStrictEqual({
@@ -299,6 +306,7 @@ describe('cli output', () => {
   it('reports formatting-only changes', async () => {
     await writeWorkspaceYaml('saveExact: true\nnodeLinker: hoisted\n')
     await writeNpmrc('save-exact=true\n')
+
     await expect(runCli('--no-clean-npmrc')).resolves.toStrictEqual({
       code: 0,
       stdout: '✔ Migration completed. Configuration files updated.\n',
@@ -310,6 +318,7 @@ describe('cli output', () => {
     await writePackageJson({
       pnpm: { thirdPartySetting: true, 'node-linker': 'hoisted' },
     })
+
     await expect(
       runCli('--compatibility', 'v11', '--no-show-changes'),
     ).resolves.toStrictEqual({
@@ -324,6 +333,7 @@ describe('cli output', () => {
     'prints one error and exits with code 1 for %j',
     async (...args) => {
       const result = await runCli(...args)
+
       expect(result.code).toBe(1)
       expect(result.stdout).toBe('')
       expect(result.stderr).toMatch(/^✖ [^\n]+\n$/u)
@@ -336,6 +346,7 @@ describe('cli output', () => {
   ])('reports a malformed %s once', async (file, content) => {
     await writeWorkspaceFile(file, content)
     const result = await runCli()
+
     expect(result.code).toBe(1)
     expect(result.stdout).toBe('')
     expect(result.stderr.match(/✖/gu)).toHaveLength(1)
@@ -347,10 +358,13 @@ describe('cli output', () => {
   it('still supports --version and --help without running migration', async () => {
     await writeWorkspaceFile('package.json', '{')
     const versionResult = await runCli('--version')
+
     expect(versionResult.code).toBe(0)
     expect(versionResult.stdout).toContain(version)
     expect(versionResult.stderr).toBe('')
+
     const helpResult = await runCli('--help')
+
     expect(helpResult.code).toBe(0)
     expect(helpResult.stdout).toContain('Options:')
     expect(helpResult.stdout).not.toContain('No changes')

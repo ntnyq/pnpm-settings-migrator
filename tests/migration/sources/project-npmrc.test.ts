@@ -70,6 +70,7 @@ describe('migratePnpmSettings/project npmrc discovery', () => {
     await migratePnpmSettings({ compatibility: 'v11', cwd: testDir })
 
     const workspace = await readWorkspaceYaml()
+
     expect(workspace.packageConfigs).toStrictEqual({
       '@example/included': { saveExact: true },
     })
@@ -100,7 +101,9 @@ describe('migratePnpmSettings/project npmrc discovery', () => {
     await expect(readWorkspaceFile('packages/unnamed/.npmrc')).resolves.toBe(
       'save-exact=true\n',
     )
+
     const messages = result.warnings
+
     expect(messages).toContain(
       'packages/unnamed/.npmrc was kept because its package.json has no name for packageConfigs matching.',
     )
@@ -132,7 +135,9 @@ describe('migratePnpmSettings/project npmrc discovery', () => {
     await expect(readWorkspaceFile('packages/second/.npmrc')).resolves.toBe(
       'save-exact=true\n',
     )
+
     const messages = result.warnings
+
     expect(messages).toContain(
       'Subproject .npmrc files for duplicate package name "@example/duplicate" were kept: packages/first/package.json, packages/second/package.json.',
     )
@@ -172,6 +177,7 @@ describe('migratePnpmSettings/project npmrc discovery', () => {
           })
 
           const workspace = await readWorkspaceYaml()
+
           expect(workspace.packageConfigs).toStrictEqual(packageConfigs)
           await expect(
             fsExists(`${testDir}/packages/app/.npmrc`),

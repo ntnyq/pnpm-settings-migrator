@@ -21,6 +21,7 @@ describe('pnpm 12.25 hoisting limits', () => {
       cwd: testDir,
       targetVersion: '12.24.0',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -39,6 +40,7 @@ describe('pnpm 12.25 hoisting limits', () => {
       await writePackageJson({ pnpm: { nodeLinker } })
       await writeNpmrc(npmrc)
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker,
@@ -64,6 +66,7 @@ describe('pnpm 12.25 hoisting limits', () => {
       cwd: testDir,
       targetVersion: '12.25.0',
     })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       nodeLinker: { type: 'hoisted', hoistingLimits: 'workspaces' },

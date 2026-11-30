@@ -23,6 +23,7 @@ describe('mergeByStrategy', () => {
         merge: [first, distinct],
         overwrite: [equivalent, distinct],
       }[strategy]
+
       expect(result.packageConfigs).toStrictEqual(expected)
       expect(existing).toStrictEqual(beforeExisting)
       expect(incoming).toStrictEqual(beforeIncoming)
@@ -74,6 +75,7 @@ describe('mergeByStrategy', () => {
       )
     },
   )
+
   describe('discard strategy', () => {
     it('should keep existing values when keys conflict', () => {
       const existing: PnpmWorkspace = {

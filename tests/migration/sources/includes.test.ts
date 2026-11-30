@@ -100,6 +100,7 @@ describe('include ownership migration', () => {
     await writeWorkspaceFile('config/policy.yaml', '# local policy\n{}\n')
     await writePackageJson({ pnpm: { saveExact: true } })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(root)
     expect(parse(await readWorkspaceFile('config/policy.yaml'))).toStrictEqual({
@@ -132,6 +133,7 @@ describe('include ownership migration', () => {
       await writeWorkspaceFile('policy.yml', '# pattern\nhoistPattern: [old]\n')
       await writePackageJson({ pnpm: { hoistPattern: ['new'] } })
       await migratePnpmSettings({ cwd: testDir, targetVersion, strategy })
+
       expect(parse(await readWorkspaceFile('policy.yml'))).toStrictEqual({
         hoistPattern: expected,
       })
@@ -156,6 +158,7 @@ describe('include ownership migration', () => {
       targetVersion,
       strategy: 'overwrite',
     })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       include: { './policy.yaml': '*' },
       savePrefix: '~',
@@ -189,6 +192,7 @@ describe('include ownership migration', () => {
       )
       await writeNpmrc('modules-dir=./vendor\n')
       await migratePnpmSettings({ cwd: testDir, targetVersion, strategy })
+
       expect(
         parse(await readWorkspaceFile('config/layout.yaml')).modulesDir,
       ).toBe(path)
@@ -233,6 +237,7 @@ describe('include ownership migration', () => {
       targetVersion,
       strategy: 'overwrite',
     })
+
     expect(parse(await readWorkspaceFile('config/layout.yaml'))).toStrictEqual({
       modulesDir: '../node_modules',
       pnpmfile: ['../.pnpmfile.cjs'],
@@ -268,6 +273,7 @@ describe('include ownership migration', () => {
       pnpm: { catalog: { bar: '^1' }, overrides: { bar: '^1' } },
     })
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(parse(await readWorkspaceFile('config/catalog.yaml'))).toStrictEqual(
       {
         catalog: { foo: '../dependency', bar: '^1' },
@@ -293,6 +299,7 @@ describe('include ownership migration', () => {
       },
     })
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(parse(await readWorkspaceFile('config/catalog.yaml'))).toStrictEqual(
       {
         catalog: { foo: 'file:../dependency', bar: 'link:../../dependency' },
@@ -311,6 +318,7 @@ describe('include ownership migration', () => {
     await writeWorkspaceYaml(root)
     await writePackageJson({})
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(root)
     expect(result.warnings.join()).toContain('read-only config dependency')
     expect(result.changedFiles).toStrictEqual([])
@@ -339,6 +347,7 @@ describe('include ownership migration', () => {
     await writeWorkspaceFile('packages/app/.npmrc', 'save-exact=true\n')
     await writePackageJson({ packageManager: 'pnpm@12.15.0' })
     await migratePnpmSettings({ cwd: testDir })
+
     expect(
       parse(await readWorkspaceFile('config/projects.yaml')).packageConfigs,
     ).toStrictEqual({ app: { saveExact: true } })
@@ -369,6 +378,7 @@ describe('include ownership migration', () => {
       },
     })
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(parse(await readWorkspaceFile('frontend.yaml'))).toStrictEqual({
       catalogs: { frontend: { vue: '^3', vite: '^8' } },
     })
@@ -392,6 +402,7 @@ describe('include ownership migration', () => {
     await writeWorkspaceFile('catalogs.yaml', '{}\n')
     await writePackageJson({ pnpm: { catalogs: { future: { foo: '^1' } } } })
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(parse(await readWorkspaceFile('catalogs.yaml'))).toStrictEqual({
       catalogs: { future: { foo: '^1' } },
     })
@@ -407,6 +418,7 @@ describe('include ownership migration', () => {
       await writeWorkspaceFile('catalogs.yaml', '{}\n')
       await writePackageJson({ pnpm: { catalogs } })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(parse(await readWorkspaceFile('catalogs.yaml'))).toStrictEqual({
         catalogs,
       })
@@ -430,6 +442,7 @@ describe('include ownership migration', () => {
       targetVersion,
       strategy: 'overwrite',
     })
+
     expect((await readWorkspaceYaml()).catalogs).toBeUndefined()
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -454,6 +467,7 @@ describe('include ownership migration', () => {
       targetVersion,
       replaceDeprecated: true,
     })
+
     expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual({
       audit: { level: 'high' },
       virtualStoreType: 'project',
@@ -476,6 +490,7 @@ describe('include ownership migration', () => {
       targetVersion,
       replaceDeprecated: true,
     })
+
     expect(
       parse(await readWorkspaceFile('policy.yaml'), { merge: true }),
     ).toStrictEqual({ audit: { level: 'high' } })
@@ -510,6 +525,7 @@ describe('include ownership migration', () => {
         targetVersion,
         strategy,
       })
+
       expect(result.warnings.length > 0).toBe(warning)
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         include,
@@ -534,6 +550,7 @@ describe('include ownership migration', () => {
       }),
     )
     await writePackageJson({ pnpm: { catalogs: { policy: { foo: '^1' } } } })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
@@ -552,6 +569,7 @@ describe('include ownership migration', () => {
     )
     await writePackageJson({ pnpm: { saveExact: true } })
     await writeNpmrc('save-exact=false\n')
+
     expect(
       (
         await migratePnpmSettings({ cwd: testDir, targetVersion })
@@ -574,6 +592,7 @@ describe('include ownership migration', () => {
       }),
     )
     await writePackageJson({ pnpm: { skills: { dirs: [] } } })
+
     expect(
       (
         await migratePnpmSettings({ cwd: testDir, targetVersion })
@@ -593,6 +612,7 @@ describe('include ownership migration', () => {
     )
     await writePackageJson({ pnpm: { saveExact: true, savePrefix: '~' } })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings.join()).toContain('read-only config dependency')
     expect((await readWorkspaceYaml()).saveExact).toBeUndefined()
     expect(
@@ -619,6 +639,7 @@ describe('include ownership migration', () => {
       targetVersion,
       strategy: 'overwrite',
     })
+
     expect((await readWorkspaceYaml()).configDependencies).toStrictEqual({
       '@acme/policy': '2.0.0',
     })
@@ -668,6 +689,7 @@ describe('include ownership migration', () => {
         },
       })
       await migratePnpmSettings({ cwd: testDir, targetVersion, strategy })
+
       expect(
         parse(await readWorkspaceFile('dependencies.yaml')).configDependencies,
       ).toStrictEqual({ '@acme/policy': version })
@@ -686,6 +708,7 @@ describe('include ownership migration', () => {
       await writeWorkspaceYaml(root)
       await writeWorkspaceFile('catalog.yaml', local)
       await writePackageJson({ pnpm: incoming })
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion, strategy }),
       ).rejects.toThrow(/default.*catalog|catalog.*default/iu)
@@ -714,6 +737,7 @@ describe('include ownership migration', () => {
         targetVersion,
         strategy,
       })
+
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,
       ).toStrictEqual({ onlyBuiltDependencies: ['foo'] })
@@ -746,6 +770,7 @@ describe('include ownership migration', () => {
         join(testDir, 'writable.yaml'),
       )
       await writePackageJson({ pnpm: { savePrefix: '~' } })
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('read-only config dependency')
@@ -766,6 +791,7 @@ describe('include ownership migration', () => {
       saveExact: true,
     }
     await writePackageJson({ pnpm: incoming })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
@@ -793,6 +819,7 @@ describe('include ownership migration', () => {
       targetVersion,
       replaceDeprecated: true,
     })
+
     expect(
       parse(
         await readWorkspaceFile(
@@ -818,6 +845,7 @@ describe('include ownership migration', () => {
       }
       await writePackageJson({ pnpm: incoming })
       await migratePnpmSettings({ cwd: testDir, targetVersion, strategy })
+
       expect((await readWorkspaceYaml()).catalogs).toStrictEqual({
         local: { bar: '^1' },
       })
@@ -835,6 +863,7 @@ describe('include ownership migration', () => {
         packageManager: `pnpm@${version}`,
         pnpm: { include, saveExact: true },
       })
+
       expect(
         (await migratePnpmSettings({ cwd: testDir })).warnings.join(),
       ).toContain('include')
@@ -858,6 +887,7 @@ describe('include ownership migration', () => {
         packageManager,
         pnpm: { saveExact: true },
       })
+
       await expect(migratePnpmSettings({ cwd: testDir })).rejects.toThrow(
         /include|incompatible/iu,
       )
@@ -885,6 +915,7 @@ describe('include ownership migration', () => {
       cleanNpmrc: false,
     }
     await migratePnpmSettings(options)
+
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
     ).toStrictEqual(pnpm)
@@ -897,6 +928,7 @@ describe('include ownership migration', () => {
     const include = { './policy.yaml': ['saveExact'] }
     await writePackageJson({ pnpm: { include } })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.settingsChanges).toContainEqual({
       key: 'include',
       before: undefined,
@@ -921,6 +953,7 @@ describe('include ownership migration', () => {
     )
     await writeWorkspaceYaml(stringify({ include }))
     await writePackageJson({ pnpm: { saveExact: true } })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
@@ -938,6 +971,7 @@ describe('include ownership migration', () => {
     await writePackageJson({ pnpm: { saveExact: true } })
     await writeNpmrc('save-exact=false\n')
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
     ).toBeUndefined()
@@ -979,6 +1013,7 @@ describe('include ownership migration', () => {
         content,
       )
       await writePackageJson({ pnpm: { saveExact: true } })
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow(/include|config dependency/iu)
@@ -1008,6 +1043,7 @@ describe('include ownership migration', () => {
       join(testDir, 'node_modules/.pnpm-config/policy/entry.yaml'),
     )
     await writePackageJson({ pnpm: { saveExact: true } })
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion }),
     ).rejects.toThrow('inside its package')
@@ -1016,6 +1052,7 @@ describe('include ownership migration', () => {
   it('rejects undeclared config dependency owners', async () => {
     await writeWorkspaceYaml(stringify({ include: { policy: ['saveExact'] } }))
     await writePackageJson({ pnpm: { saveExact: true } })
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion }),
     ).rejects.toThrow('declared config dependencies')
@@ -1027,6 +1064,7 @@ describe('include ownership migration', () => {
       saveExact: true,
     }
     await writePackageJson({ pnpm })
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion }),
     ).rejects.toThrow('ENOENT')
@@ -1056,6 +1094,7 @@ describe('include ownership migration', () => {
     await writeWorkspaceFile('config/layout.yaml', original)
     await writePackageJson({ pnpm: { saveExact: true } })
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     await expect(readWorkspaceFile('config/layout.yaml')).resolves.toBe(
       original,
     )
@@ -1074,6 +1113,7 @@ describe('include ownership migration', () => {
     )
     await writeWorkspaceFile('catalogs.yaml', '{}\n')
     await writePackageJson({ pnpm: { ...invalid, saveExact: true } })
+
     expect(
       (
         await migratePnpmSettings({ cwd: testDir, targetVersion })
@@ -1090,6 +1130,7 @@ describe('include ownership migration', () => {
     'retains an invalid incoming index %j without reading sources',
     async include => {
       await writePackageJson({ pnpm: { include, saveExact: true } })
+
       expect(
         (
           await migratePnpmSettings({ cwd: testDir, targetVersion })
@@ -1110,6 +1151,7 @@ describe('include ownership migration', () => {
       const original = stringify({ include })
       await writeWorkspaceYaml(original)
       await writePackageJson({ pnpm: { saveExact: true } })
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow(
@@ -1137,6 +1179,7 @@ describe('include ownership migration', () => {
     await writeWorkspaceFile('b.yaml', '{}\n')
     await writeWorkspaceYaml(stringify(root))
     await writePackageJson({ pnpm: { saveExact: true } })
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion }),
     ).rejects.toThrow('ownership')
@@ -1162,6 +1205,7 @@ describe('include ownership migration', () => {
       await writeWorkspaceFile('a.yaml', content)
       await writePackageJson({ pnpm: { saveExact: true } })
       await writeNpmrc('save-prefix=~\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow(
@@ -1181,6 +1225,7 @@ describe('include ownership migration', () => {
     )
     await writeWorkspaceFile('a.yaml', '{}\n')
     await writePackageJson({ pnpm: { savePrefix: '~' } })
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion }),
     ).rejects.toThrow('ownership')
@@ -1196,6 +1241,7 @@ describe('include ownership migration', () => {
       stringify({ include: { './a.yaml': '*', './b.yaml': '*' } }),
     )
     await writePackageJson({})
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion }),
     ).rejects.toThrow('distinct')
@@ -1238,6 +1284,7 @@ describe('include ownership migration', () => {
       targetVersion,
       strategy: 'overwrite',
     })
+
     expect(parse(await readWorkspaceFile('physical.yaml'))).toStrictEqual({
       saveExact: true,
     })

@@ -37,6 +37,7 @@ describe('pnpm 11.28 settings', () => {
         'force-ignores-platform=false\nregistry=https://registry.npmjs.org/\n',
       )
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         reporter: 'silent',
         ...expected,
@@ -57,6 +58,7 @@ describe('pnpm 11.28 settings', () => {
       // eslint-disable-next-line no-template-curly-in-string -- Preserve the literal pnpm environment placeholder.
       await writeNpmrc('user-agent=${SECRET}\n')
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
       })
@@ -85,6 +87,7 @@ describe('pnpm 11.28 settings', () => {
         cwd: testDir,
         targetVersion: '11.28.1',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -103,6 +106,7 @@ describe('pnpm 11.28 settings', () => {
         'packages=packages/*\nregistry=https://registry.npmjs.org/\n',
       )
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         packages: ['packages/*'],
@@ -130,6 +134,7 @@ describe('pnpm 11.28 settings', () => {
         targetVersion: '11.28.1',
         strategy,
       })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({ packages })
       await expect(readWorkspaceFile('.npmrc')).resolves.toBe(
@@ -149,6 +154,7 @@ describe('pnpm 11.28 settings', () => {
       cwd: testDir,
       targetVersion: '11.28.1',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -164,6 +170,7 @@ describe('pnpm 11.28 settings', () => {
         cwd: testDir,
         targetVersion: '11.28.1',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -179,6 +186,7 @@ describe('pnpm 11.28 settings', () => {
       pnpm: { packages: false, patchedDependencies: null },
     })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       packages: false,
       patchedDependencies: null,
@@ -194,6 +202,7 @@ describe('pnpm 11.28 settings', () => {
     const original = stringify(settings)
     await writeWorkspaceYaml(original)
     await writeNpmrc('save-exact=true')
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.1' }),
     ).rejects.toThrow('incompatible')
@@ -210,6 +219,7 @@ describe('pnpm 11.28 settings', () => {
     }
     await writePackageJson({ pnpm: settings })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.1' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
   })
 })

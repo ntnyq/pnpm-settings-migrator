@@ -31,6 +31,7 @@ describe('migratePnpmSettings/strategy', () => {
         merge: { packageConfigs, pnpm: undefined },
         overwrite: { packageConfigs, pnpm: undefined },
       }[strategy]
+
       await expect(readWorkspaceYaml()).resolves.toMatchObject({
         packageConfigs: expected.packageConfigs,
       })
@@ -65,6 +66,7 @@ describe('migratePnpmSettings/strategy', () => {
         merge: { packageConfigs: [first, second, first], pnpm: undefined },
         overwrite: { packageConfigs, pnpm: undefined },
       }[strategy]
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         sharedWorkspaceLockfile: false,
         packageConfigs: expected.packageConfigs,
@@ -187,7 +189,9 @@ describe('migratePnpmSettings/strategy', () => {
     await expect(readWorkspaceYaml()).resolves.toMatchObject({
       packages: ['packages/*'],
     })
+
     const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(packageJson.pnpm).toStrictEqual({ packages: ['apps/*'] })
   })
 
@@ -224,6 +228,7 @@ describe('migratePnpmSettings/strategy', () => {
       showChanges: false,
       strategy: 'overwrite',
     })
+
     expect(result.settingsChanges).toStrictEqual([
       { key: 'packages', before: ['packages/*'], after: ['apps/*'] },
     ])

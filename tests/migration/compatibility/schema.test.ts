@@ -29,7 +29,9 @@ describe('migratePnpmSettings/versioned schema', () => {
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       nodeLinker: 'hoisted',
     })
+
     const npmrc = await readWorkspaceFile('.npmrc')
+
     expect(npmrc).toContain('global-dir=.pnpm-global')
     expect(npmrc).toContain('scope=@internal')
     expect(npmrc).toContain('third-party-setting=enabled')
@@ -53,7 +55,9 @@ describe('migratePnpmSettings/versioned schema', () => {
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       overrides: { foo: '1.0.0' },
     })
+
     const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(packageJson.pnpm).toStrictEqual({
       customMetadata: { owner: 'tooling' },
       globalDir: '.pnpm-global',
@@ -141,7 +145,9 @@ describe('migratePnpmSettings/versioned schema', () => {
       },
       tasks: { test: { concurrency: 4 } },
     })
+
     const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(packageJson.pnpm).toStrictEqual({ confirmModulesPurge: true })
   })
 
@@ -176,6 +182,7 @@ describe('migratePnpmSettings/versioned schema', () => {
     })
 
     const workspace = await readWorkspaceYaml()
+
     expect(workspace).toMatchObject({
       audit: {
         ignore: ['GHSA-example'],
@@ -232,7 +239,9 @@ describe('migratePnpmSettings/versioned schema', () => {
       await expect(readWorkspaceYaml()).resolves.toMatchObject({
         virtualStoreType,
       })
+
       const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
       expect(packageJson.pnpm).toStrictEqual(expectedPnpm)
     },
   )
@@ -259,7 +268,9 @@ describe('migratePnpmSettings/versioned schema', () => {
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       nodeLinker: 'isolated',
     })
+
     const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(packageJson.pnpm).toStrictEqual({
       namedRegistries: {
         corp: 'https://fake-user:fake-pass@registry.invalid/',
@@ -268,7 +279,9 @@ describe('migratePnpmSettings/versioned schema', () => {
         'https://registry.invalid/': { token: 'fake-token' },
       },
     })
+
     const messages = result.warnings
+
     expect(messages).toContain(
       'Kept unsafe registry settings in package.json#pnpm: "namedRegistries", "registries". Remove credentials and dynamic URL interpolation before migrating them.',
     )
@@ -291,7 +304,9 @@ describe('migratePnpmSettings/versioned schema', () => {
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       nodeLinker: 'isolated',
     })
+
     const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(packageJson.pnpm).toStrictEqual({
       registries: {
         '@internal': dynamicRegistry,
@@ -354,7 +369,9 @@ describe('migratePnpmSettings/versioned schema', () => {
         },
       },
     })
+
     const npmrc = await readWorkspaceFile('packages/app/.npmrc')
+
     expect(npmrc).toContain('node-linker=hoisted')
     expect(npmrc).toContain('registry=https://registry.npmjs.org/')
     expect(npmrc).not.toContain('modules-dir=.modules')
@@ -421,6 +438,7 @@ describe('migratePnpmSettings/versioned schema', () => {
       })
 
       const workspace = await readWorkspaceYaml()
+
       expect(workspace.packages).toStrictEqual(packages)
       expect(workspace.packageConfigs).toStrictEqual(packageConfigs)
       await expect(fsExists(`${testDir}/packages/legacy/.npmrc`)).resolves.toBe(
@@ -463,6 +481,7 @@ describe('migratePnpmSettings/versioned schema', () => {
       })
 
       const workspace = await readWorkspaceYaml()
+
       expect(workspace.packageConfigs['@example/app'].saveExact).toBe(saveExact)
       await expect(fsExists(`${testDir}/packages/app/.npmrc`)).resolves.toBe(
         npmrcExists,

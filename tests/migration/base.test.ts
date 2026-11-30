@@ -258,6 +258,7 @@ describe('migratePnpmSettings/base', () => {
       newlineBetween: true,
     })
     const withBreaks = await readWorkspaceFile('pnpm-workspace.yaml')
+
     expect(withBreaks).toContain('\n\npeerDependencyRules:')
 
     await migratePnpmSettings({
@@ -266,6 +267,7 @@ describe('migratePnpmSettings/base', () => {
       newlineBetween: false,
     })
     const withoutBreaks = await readWorkspaceFile('pnpm-workspace.yaml')
+
     expect(withoutBreaks).not.toContain('\n\npeerDependencyRules:')
   })
 
@@ -283,6 +285,7 @@ describe('migratePnpmSettings/base', () => {
     })
 
     const workspaceExists = await fsExists(`${testDir}/pnpm-workspace.yaml`)
+
     expect(workspaceExists).toBe(false)
   })
 

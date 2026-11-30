@@ -136,6 +136,7 @@ describe('pnpm 12.18 value shapes', () => {
         pnpm: settings,
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
       expect(
@@ -162,6 +163,7 @@ describe('pnpm 12.18 value shapes', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -191,6 +193,7 @@ describe('pnpm 12.18 value shapes', () => {
         pnpm: { ...settings, saveExact: true },
       })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -205,6 +208,7 @@ describe('pnpm 12.18 value shapes', () => {
         pnpm: { supportedArchitectures: legacyPlatforms },
       })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         supportedArchitectures: legacyPlatforms,
@@ -231,6 +235,7 @@ describe('pnpm 12.18 value shapes', () => {
         'supported-architectures[]=freebsd-x64\nsave-exact=true\nregistry=https://registry.npmjs.org/\n',
       )
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       await expect(readWorkspaceFile('.npmrc')).resolves.toBe(
         `${retained}registry=https://registry.npmjs.org/\n`,
@@ -255,10 +260,13 @@ describe('pnpm 12.18 value shapes', () => {
     const source = { supportedArchitectures: [platform] }
     await writePackageJson({ pnpm: { ...source, saveExact: true } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.17.0' })
+
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
     ).toStrictEqual(source)
+
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.18.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       ...source,
       saveExact: true,
@@ -276,6 +284,7 @@ describe('pnpm 12.18 value shapes', () => {
         cwd: testDir,
         targetVersion: '12.18.0',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -294,6 +303,7 @@ describe('pnpm 12.18 value shapes', () => {
         pnpm: { saveExact: true, python: { [field]: null } },
       })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(
         result.warnings.some(warning => warning.includes('incompatible')),
       ).toBe(hasWarning)
@@ -322,6 +332,7 @@ describe('pnpm 12.18 value shapes', () => {
         pnpm: { saveExact: true, auditConfig: { ignoreGhsas: null } },
       })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -344,6 +355,7 @@ describe('pnpm 12.18 value shapes', () => {
       }
       await writePackageJson({ pnpm: value })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(value)
       expect(
@@ -360,6 +372,7 @@ describe('pnpm 12.18 value shapes', () => {
         cwd: testDir,
         targetVersion: '12.18.0',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -381,6 +394,7 @@ describe('pnpm 12.18 value shapes', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -398,6 +412,7 @@ describe('pnpm 12.18 value shapes', () => {
       await writeWorkspaceYaml(original)
       await writePackageJson({ packageManager, pnpm: { saveExact: true } })
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, compatibility: 'v12' }),
       ).rejects.toThrow('incompatible')
@@ -416,6 +431,7 @@ describe('pnpm 12.18 value shapes', () => {
         cwd: testDir,
         targetVersion: '12.17.0',
       })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(value)
       expect(
@@ -434,6 +450,7 @@ describe('pnpm 12.18 value shapes', () => {
       await writePackageJson({ pnpm: { saveExact: true } })
       await writeNpmrc('save-prefix=~\n')
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({
           cwd: testDir,
@@ -456,6 +473,7 @@ describe('pnpm 12.18 value shapes', () => {
       await writeWorkspaceYaml(original)
       await writePackageJson({ packageManager: 'pnpm@12.18.0', pnpm: settings })
       await migratePnpmSettings({ cwd: testDir, strategy })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -489,6 +507,7 @@ describe('pnpm 12.18 value shapes', () => {
         targetVersion: '12.18.0',
         strategy,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         permissions: { example: { skills: expectedSkills } },
       })
@@ -520,6 +539,7 @@ describe('pnpm 12.18 value shapes', () => {
       await writeWorkspaceYaml(original)
       await writePackageJson({ pnpm: { saveExact: true } })
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('incompatible')

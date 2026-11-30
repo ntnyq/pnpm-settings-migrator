@@ -54,6 +54,7 @@ describe('migratePnpmSettings/result', () => {
         cleanPackageJson: false,
         cleanNpmrc: false,
       })
+
       expect(result).toMatchObject({
         changedFiles: [],
         settingsChanges: [],
@@ -72,6 +73,7 @@ describe('migratePnpmSettings/result', () => {
       await writeWorkspaceYaml('saveExact: true\n')
       await writeNpmrc('save-exact=true\n')
       const result = await migratePnpmSettings({ cwd: testDir, compatibility })
+
       expect(result).toMatchObject({
         changedFiles: [join(testDir, '.npmrc')],
         settingsChanges: [],
@@ -91,6 +93,7 @@ describe('migratePnpmSettings/result', () => {
       cwd: testDir,
       compatibility: 'v11',
     })
+
     expect(result).toMatchObject({
       changedFiles: [join(testDir, 'packages/app/.npmrc')],
       settingsChanges: [],
@@ -109,6 +112,7 @@ describe('migratePnpmSettings/result', () => {
       compatibility: 'v11',
       cleanPackageJson: false,
     })
+
     expect(result).toMatchObject({
       changedFiles: [join(testDir, 'package.json')],
       settingsChanges: [],
@@ -128,6 +132,7 @@ describe('migratePnpmSettings/result', () => {
       cwd: testDir,
       cleanNpmrc: false,
     })
+
     expect(result).toMatchObject({
       changedFiles: [join(testDir, 'pnpm-workspace.yaml')],
       settingsChanges: [],
@@ -148,12 +153,16 @@ describe('migratePnpmSettings/result', () => {
         cwd: testDir,
         compatibility: 'v11',
       })
+
       expect(result.warnings).toHaveLength(1)
       expect(result.changedFiles).toStrictEqual([])
+
       await writeWorkspaceFile('package.json', '{')
+
       await expect(migratePnpmSettings({ cwd: testDir })).rejects.toThrow(
         /JSON/u,
       )
+
       for (const spy of spies) {
         expect(spy).not.toHaveBeenCalled()
       }

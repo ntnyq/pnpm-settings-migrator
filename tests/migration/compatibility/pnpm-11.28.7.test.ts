@@ -42,6 +42,7 @@ describe('pnpm 11.28.7 peer and external settings', () => {
         pnpm: { ...settings, saveExact: true },
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings.length > 0).toBe(!supported)
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
@@ -58,6 +59,7 @@ describe('pnpm 11.28.7 peer and external settings', () => {
     { externalDependencies: {} },
   ])('retains invalid values %j and rejects existing ones', async invalid => {
     await writePackageJson({ pnpm: { ...invalid, saveExact: true } })
+
     expect(
       (
         await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.7' })
@@ -66,8 +68,10 @@ describe('pnpm 11.28.7 peer and external settings', () => {
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
     ).toStrictEqual(invalid)
+
     const original = stringify(invalid)
     await writeWorkspaceYaml(original)
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.7' }),
     ).rejects.toThrow('incompatible')
@@ -89,6 +93,7 @@ describe('pnpm 11.28.7 peer and external settings', () => {
       externalDependencies: [],
     }
     await writePackageJson({ pnpm: valid })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.7' }))
         .warnings,

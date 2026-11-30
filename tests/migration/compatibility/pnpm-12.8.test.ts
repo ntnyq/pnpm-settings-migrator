@@ -24,6 +24,7 @@ describe('pnpm 12.8.2 global shim scope', () => {
         'global-shims=false\nregistry=https://registry.npmjs.org/\n',
       )
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -41,6 +42,7 @@ describe('pnpm 12.8.2 global shim scope', () => {
     await writePackageJson({})
     const original = stringify({ globalShims: false })
     await writeWorkspaceYaml(original)
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion: '12.8.2' }),
     ).rejects.toThrow('incompatible')
@@ -57,6 +59,7 @@ describe('pnpm 12.8.2 global shim scope', () => {
       cwd: testDir,
       targetVersion: '12.8.1',
     })
+
     expect(result.changedFiles).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
       original,
@@ -66,6 +69,7 @@ describe('pnpm 12.8.2 global shim scope', () => {
   it('continues migrating globalShims for 12.8.1', async () => {
     await writePackageJson({ pnpm: { globalShims: false } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.8.1' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       globalShims: false,
     })

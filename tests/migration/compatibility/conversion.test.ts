@@ -103,7 +103,9 @@ describe('migratePnpmSettings/compatibility', () => {
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       nodeLinker: 'hoisted',
     })
+
     const npmrc = await readWorkspaceFile('.npmrc')
+
     expect(npmrc).toContain('ignore-dep-scripts=true')
     expect(npmrc).toContain('ignore-patch-failures=true')
     expect(npmrc).not.toContain('node-linker=hoisted')

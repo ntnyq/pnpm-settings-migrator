@@ -77,6 +77,7 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
       pnpm: recentSettings,
     })
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(recentSettings)
     expect(
@@ -89,6 +90,7 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
     await writePackageJson({ packageManager: 'pnpm@12.4.0' })
     await writeWorkspaceYaml(original)
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.changedFiles).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
       original,
@@ -162,6 +164,7 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
         pnpm: { ...recentSettings, nodeLinker: 'isolated' },
       })
       const result = await migratePnpmSettings({ cwd: testDir, compatibility })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: 'isolated',
@@ -179,6 +182,7 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
       await writeNpmrc('node-linker=isolated')
       const original = stringify({ [key]: value })
       await writeWorkspaceYaml(original)
+
       await expect(migratePnpmSettings({ cwd: testDir })).rejects.toThrow(
         'incompatible',
       )
@@ -221,6 +225,7 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
         stringify({ pipelines: { ci: ['build'] }, pipelineBase: 'main' }),
       )
       await migratePnpmSettings({ cwd: testDir, strategy })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         pipelines: { ci: tasks },
         pipelineBase: base,
@@ -241,10 +246,13 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
       ].join('\n'),
     )
     await migratePnpmSettings({ cwd: testDir })
+
     await expect(readWorkspaceFile('.npmrc')).resolves.toContain(
       'pipeline-base=main',
     )
+
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.4.0' })
+
     await expect(readWorkspaceYaml()).resolves.toMatchObject({
       trustPolicyExcludePrune: true,
       pipelineBase: 'main',
@@ -292,6 +300,7 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
         const remaining = JSON.parse(
           await readWorkspaceFile('package.json'),
         ).pnpm
+
         expect(workspace.packageConfigs).toStrictEqual(expectedConfig)
         expect(remaining).toStrictEqual(expectedSource)
         expect(result.warnings).toHaveLength(warnings)
@@ -327,11 +336,14 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
         await writeWorkspaceYaml('sharedWorkspaceLockfile: true')
         await migratePnpmSettings({ cwd: testDir, strategy })
         const workspace = await readWorkspaceYaml()
+
         expect(workspace.sharedWorkspaceLockfile).toBe(shared)
         expect(workspace.packageConfigs).toStrictEqual(expectedConfig)
+
         const remaining = JSON.parse(
           await readWorkspaceFile('package.json'),
         ).pnpm
+
         expect(remaining).toStrictEqual(expectedSource)
       },
     )
@@ -340,14 +352,17 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
       const original = stringify({ packageConfigs })
       await writeWorkspaceYaml(original)
       await writePackageJson({ packageManager: 'pnpm@12.4.0' })
+
       await expect(migratePnpmSettings({ cwd: testDir })).rejects.toThrow(
         'sharedWorkspaceLockfile: false',
       )
       await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
         original,
       )
+
       await writeNpmrc('shared-workspace-lockfile=false')
       await migratePnpmSettings({ cwd: testDir })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         packageConfigs,
         sharedWorkspaceLockfile: false,
@@ -380,8 +395,11 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
       )
       const result = await migratePnpmSettings({ cwd: testDir })
       const workspace = await readWorkspaceYaml()
+
       expect(workspace.packageConfigs).toStrictEqual(expectedConfig)
+
       const npmrc = await readWorkspaceFile('packages/app/.npmrc')
+
       expect(npmrc).toContain('node-linker=hoisted')
       expect(npmrc.includes('save-exact=true')).toBe(
         sharedWorkspaceLockfile !== false,
@@ -404,6 +422,7 @@ describe('migratePnpmSettings/pnpm 12.4 settings', () => {
         pnpm: settings,
       })
       await migratePnpmSettings({ cwd: testDir })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
     },
   )

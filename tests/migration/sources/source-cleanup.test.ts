@@ -29,6 +29,7 @@ describe('migratePnpmSettings/source cleanup', () => {
         await writeNpmrc(`${spelling}\n${retained}`)
         const options = { cwd: testDir, compatibility }
         const result = await migratePnpmSettings(options)
+
         await expect(readWorkspaceYaml()).resolves.toStrictEqual({
           saveExact: true,
         })
@@ -48,6 +49,7 @@ describe('migratePnpmSettings/source cleanup', () => {
           cwd: testDir,
           compatibility,
         })
+
         expect(result.changedFiles).toStrictEqual([])
         expect(result.sourceSettingsCleaned).toBe(false)
         await expect(readWorkspaceFile('.npmrc')).resolves.toBe(original)
@@ -58,6 +60,7 @@ describe('migratePnpmSettings/source cleanup', () => {
   it('leaves unmatched INI text byte-for-byte unchanged', async () => {
     const original = '# comment\r\ncustom=value\r\n\r\n'
     await writeNpmrc(original)
+
     await expect(pruneNpmrc(`${testDir}/.npmrc`, ['save-exact'])).resolves.toBe(
       false,
     )
@@ -211,7 +214,9 @@ describe('migratePnpmSettings/source cleanup', () => {
       await expect(readWorkspaceYaml()).resolves.toMatchObject({
         overrides: { bar: '3.0.0', foo: fooVersion },
       })
+
       const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
       expect(packageJson.pnpm).toStrictEqual(expectedPnpm)
     },
   )

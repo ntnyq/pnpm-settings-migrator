@@ -60,6 +60,7 @@ describe('migratePnpmSettings/packageConfigs lockfile mode', () => {
           })
 
           const workspace = await readWorkspaceYaml()
+
           expect(workspace.packageConfigs).toStrictEqual(expectedConfig)
           expect(
             JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -174,6 +175,7 @@ describe('migratePnpmSettings/packageConfigs lockfile mode', () => {
         const remaining = JSON.parse(
           await readWorkspaceFile('package.json'),
         ).pnpm
+
         expect(workspace.sharedWorkspaceLockfile).toBe(shared)
         expect(workspace.packageConfigs).toStrictEqual(expectedConfig)
         expect(remaining).toStrictEqual(expectedSource)
