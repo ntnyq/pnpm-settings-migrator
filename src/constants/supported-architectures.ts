@@ -16,6 +16,38 @@ export const NODE_PLATFORM_OS_PATTERN =
 export const ADDITIONAL_PLATFORM_CPU_PATTERN = /^(?:loong64|mips64el)$/u
 
 /**
+ * Alternate CPU spellings that name the same platform in coverage checks.
+ */
+export const PLATFORM_CPU_ALIASES: ReadonlyMap<string, string> = new Map([
+  ['amd64', 'x64'],
+  ['x86_64', 'x64'],
+  ['aarch64', 'arm64'],
+  ['i686', 'ia32'],
+  ['x86', 'ia32'],
+  ['armv7', 'arm'],
+  ['armv7l', 'arm'],
+  ['powerpc64le', 'ppc64le'],
+  ['ppc64', 'ppc64le'],
+  ['powerpc64', 'ppc64be'],
+  ['riscv64gc', 'riscv64'],
+  ['loongarch64', 'loong64'],
+])
+
+/**
+ * Independent platform lists introduced in pnpm 12.26.
+ */
+export const ARCHITECTURE_POLICY_FIELDS = [
+  'resolve',
+  'fetch',
+  'required',
+] as const
+
+/**
+ * Legacy OS, CPU, and libc architecture axes.
+ */
+export const ARCHITECTURE_AXIS_FIELDS = ['os', 'cpu', 'libc'] as const
+
+/**
  * Largest decimal floor or ABI component accepted by pnpm's u32 tag parser.
  */
 export const MAX_PLATFORM_TAG_NUMBER = 4_294_967_295

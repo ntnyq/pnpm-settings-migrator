@@ -137,6 +137,82 @@ export interface PnpmRegistryDeclaration extends Omit<
 }
 
 /**
+ * Command linked from a GitHub release asset in pnpm 12.27+.
+ */
+export interface PnpmReleaseToolFile {
+  /**
+   * Name of the command in the bin directory.
+   */
+  name: string
+  /**
+   * Template for the program's path inside the archive.
+   */
+  src?: string | null
+}
+
+/**
+ * Asset and command settings shared by a repository and its platform overrides.
+ */
+export interface PnpmReleaseToolAsset {
+  /**
+   * Template for the name of an asset in the repository's GitHub release.
+   */
+  asset?: string | null
+  /**
+   * Archive format or raw executable. Defaults to detection from the asset name.
+   */
+  format?: 'tar.gz' | 'tgz' | 'tar.xz' | 'txz' | 'zip' | 'raw' | 'gz' | null
+  /**
+   * Append the declared archive extension when the asset name lacks one.
+   */
+  append_ext?: boolean | null
+  /**
+   * Complete Windows executable names with .exe where needed.
+   */
+  complete_windows_ext?: boolean | null
+  /**
+   * Commands exposed by the installed tool.
+   */
+  files?: PnpmReleaseToolFile[] | null
+  /**
+   * Text substitutions for platform names in asset and command templates.
+   */
+  replacements?: Record<string, string> | null
+}
+
+/**
+ * Asset fields for matching platforms. pnpm applies the first matching entry.
+ */
+export interface PnpmReleaseToolOverride extends PnpmReleaseToolAsset {
+  /**
+   * Operating system in Go's platform vocabulary.
+   */
+  goos?: 'linux' | 'darwin' | 'windows' | null
+  /**
+   * Architecture in Go's platform vocabulary.
+   */
+  goarch?: 'amd64' | 'arm64' | null
+}
+
+/**
+ * Configuration for a single owner/repository key in ghReleaseTools.
+ */
+export interface PnpmReleaseToolEntry extends PnpmReleaseToolAsset {
+  /**
+   * Prefix a release tag must have before its version.
+   */
+  version_prefix?: string | null
+  /**
+   * Operating systems, architectures, system/architecture pairs, or all.
+   */
+  supported_envs?: string[] | null
+  /**
+   * Asset and command changes applied per platform, in first-match order.
+   */
+  overrides?: PnpmReleaseToolOverride[] | null
+}
+
+/**
  * Loaded linker options introduced in pnpm 12.10.0.
  */
 export interface PnpmLoadedNodeLinkerSettings {
@@ -464,11 +540,18 @@ export interface PnpmSettingsV12 {
    * Legacy OS/CPU/libc axes, or platform names and Rust triples (pnpm 12.5+).
    * Additional Node.js platforms and floor/ABI tags require pnpm 12.18+.
    */
-  supportedArchitectures?: PnpmSettings['supportedArchitectures'] | string[]
+  supportedArchitectures?:
+    | PnpmSettings['supportedArchitectures']
+    | string[]
+    | PnpmArchitecturePolicy
   /**
    * Legacy scope routes or URL-keyed declarations with ecosystem settings.
    */
   registries?: Record<string, PnpmRegistryDeclaration | string>
+  /**
+   * GitHub release assets and commands keyed by owner/repository (pnpm 12.27+).
+   */
+  ghReleaseTools?: Record<string, PnpmReleaseToolEntry> | null
   /**
    * Peer auto-installation policy (v12 or confirmed v11 from 11.28.7).
    */
@@ -532,7 +615,40 @@ export interface PnpmNodePackageMapSettings {
 }
 
 /**
- * Structured build cache options with pnpm 12.14 package exclusions.
+ * Independent platform lists for lockfile coverage and local downloads (12.26+).
+ */
+export interface PnpmArchitecturePolicy {
+  /**
+   * Platforms the lockfile covers. Omit for pnpm's default coverage.
+   */
+  resolve?: string[] | null
+  /**
+   * Platforms to fetch locally. Defaults to the install host.
+   */
+  fetch?: string[] | null
+  /**
+   * Platforms requiring a download for aqua tools and, from pnpm 12.27,
+   * GitHub release tools.
+   */
+  required?: string[] | null
+}
+
+/**
+ * Inputs that affect the build cache key of every dependency (12.26+).
+ */
+export interface PnpmSideEffectsCacheKeySettings {
+  /**
+   * Environment variable names whose values contribute to the cache key.
+   */
+  env?: string[] | null
+  /**
+   * Exclude the Node.js major version from the build cache key.
+   */
+  excludeNodeVersion?: boolean | null
+}
+
+/**
+ * Structured build cache options with versioned exclusions and key inputs.
  */
 export interface PnpmSideEffectsCacheSettings extends SideEffectsCacheSettings {
   /**
@@ -540,6 +656,10 @@ export interface PnpmSideEffectsCacheSettings extends SideEffectsCacheSettings {
    * restored nor saved; null leaves exclusions unset.
    */
   exclude?: string[] | null
+  /**
+   * Extra inputs and host dimensions used to key cached builds (12.26+).
+   */
+  key?: PnpmSideEffectsCacheKeySettings | null
 }
 
 /**

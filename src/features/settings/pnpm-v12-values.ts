@@ -2,7 +2,6 @@ import { isArray, isBoolean, isPlainObject, isString } from '@ntnyq/utils'
 import {
   PNPM_V12_10_MINIMUM_VERSION,
   PNPM_V12_13_MINIMUM_VERSION,
-  PNPM_V12_14_MINIMUM_VERSION,
   PNPM_V12_15_MINIMUM_VERSION,
   PNPM_V12_19_MINIMUM_VERSION,
   PNPM_V12_23_MINIMUM_VERSION,
@@ -14,6 +13,7 @@ import { supportsMinimumVersion } from '../compatibility/version'
 import { hasIncompatibleBootSetting } from './boot-config'
 import { hasInvalidReferenceTime } from './reference-time'
 import { hasIncompatibleRegistryValue } from './registries'
+import { hasInvalidVersionedCacheOptions } from './side-effects-cache'
 
 /**
  * Validate the package-map section without dropping future or misspelled keys.
@@ -46,54 +46,7 @@ function hasInvalidNodePackageMap(value: unknown): boolean {
 }
 
 /**
- * Validate cache exclusions and retain their whole section on older targets.
- *
- * @param value - Untrusted cache section
- * @param target - Confirmed release controlling exclusion support
- *
- * @returns Whether a section containing exclusions cannot migrate
- */
-function hasInvalidCacheExclusions(
-  value: object,
-  target: ResolvedPnpmTarget,
-): boolean {
-  if (!Object.hasOwn(value, 'exclude')) {
-    return false
-  }
-  if (!supportsMinimumVersion(target.version, PNPM_V12_14_MINIMUM_VERSION)) {
-    return true
-  }
-  return Object.entries(value).some(([field, entry]) => {
-    if (field === 'exclude') {
-      return entry !== null && (!isArray(entry) || !entry.every(isString))
-    }
-    if (field === 'read' || field === 'write') {
-      return (
-        entry !== null &&
-        !isBoolean(entry) &&
-        !(isString(entry) && entry.includes('${'))
-      )
-    }
-    if (field !== 'remote') {
-      return true
-    }
-    if (entry === null) {
-      return false
-    }
-    if (!entry || typeof entry !== 'object' || isArray(entry)) {
-      return true
-    }
-    return Object.entries(entry).some(([key, setting]) => {
-      if (key === 'org' || key === 'organization') {
-        return !isString(setting)
-      }
-      return key !== 'packages' || !isArray(setting) || !setting.every(isString)
-    })
-  })
-}
-
-/**
- * Check the value expansions introduced by pnpm 12.13 and 12.14.
+ * Check versioned package map, store index, and cache values.
  *
  * @param key - Canonical setting name
  * @param value - Untrusted setting value
@@ -121,7 +74,7 @@ function hasIncompatiblePackageMapOrCache(
     )
   }
   if (key === 'sideEffectsCache' && value && typeof value === 'object') {
-    return hasInvalidCacheExclusions(value, target)
+    return hasInvalidVersionedCacheOptions(value, target)
   }
   return false
 }
