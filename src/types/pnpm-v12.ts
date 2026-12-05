@@ -650,7 +650,10 @@ export interface PnpmSideEffectsCacheKeySettings {
 /**
  * Structured build cache options with versioned exclusions and key inputs.
  */
-export interface PnpmSideEffectsCacheSettings extends SideEffectsCacheSettings {
+export interface PnpmSideEffectsCacheSettings extends Omit<
+  SideEffectsCacheSettings,
+  'exclude'
+> {
   /**
    * Package name, scope, or name@version patterns whose builds are neither
    * restored nor saved; null leaves exclusions unset.

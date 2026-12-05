@@ -39,6 +39,9 @@ describe('pnpm 12.14 cache exclusions', () => {
     expectTypeOf<PnpmSideEffectsCacheSettings>().toExtend<
       PnpmWorkspace['sideEffectsCache']
     >()
+    expectTypeOf<PnpmSideEffectsCacheSettings>()
+      .toHaveProperty('exclude')
+      .toEqualTypeOf<string[] | null | undefined>()
   })
 
   const boundaryCases = [

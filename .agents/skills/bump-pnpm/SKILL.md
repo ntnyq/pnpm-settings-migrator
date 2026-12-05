@@ -5,10 +5,10 @@ description: Update pnpm settings migration compatibility in pnpm-settings-migra
 
 # Bump pnpm
 
-Complete a pnpm compatibility update for pnpm-settings-migrator, implementing and
-verifying changes by default. For audit-only requests, report differences and
-recommendations. Fetch fresh evidence on every run; this skill and historical
-reports are not sources of current version information.
+Complete a full pnpm compatibility bump for pnpm-settings-migrator through PR
+merge. For local-only requests, finish after verification and reporting. For
+audit-only requests, report differences and recommendations. Fetch fresh
+evidence on every run. Use upstream evidence to determine current versions.
 
 ## Establish the repository and baseline
 
@@ -61,6 +61,12 @@ By default, update migration capabilities for the highest confirmed stable
 release and inspect new releases within existing supported majors. The
 development toolchain follows `latest` by default. Report prereleases as relevant,
 but target them only when requested.
+
+For a full bump, create `feat/pnpm-<version>` from the PR base (normally `main`)
+once the compatibility target is confirmed. Use the target's `<major>.<minor>`
+for a minor-line update and the exact version for a patch-only or prerelease
+update. For example, a bump through `12.27.0` uses `feat/pnpm-12.27`. Keep
+unrelated work out of the bump branch and commit.
 
 Read release notes for every release between each major's baseline and target,
 and compare configuration source at **exact tags**. Check added, removed,
@@ -165,7 +171,7 @@ Record executed versions, commands, results, and incomplete checks. Distinguish
 failures introduced by this work from existing issues and network or environment
 limitations. Do not describe inclusion in a matrix as a successful verification.
 
-## Save findings and report
+## Save findings
 
 Save the audit to `docs/research/pnpm-settings-bump-YYYY-MM-DD.md`. Runs on the
 same day may update the same report, recording the new query time. Include
@@ -193,6 +199,34 @@ version notes. Do not append per-release field lists or version update narrative
 there. Update affected examples and verification matrices without presenting
 historical `latest` values as current facts.
 
+## Open, review, and merge the PR
+
+Apply these steps to a full bump with changes to commit.
+
+1. After local verification, inspect recent pnpm bump commits and merged PRs.
+   Follow their Conventional Commit style. The usual commit subject and PR title
+   are both `feat: support pnpm <version> settings`, using the same version label
+   as the branch. Commit the bump changes, push the branch, and open the PR. Use
+   `Changes` and `Validation` sections to summarize migration behavior, exact
+   targets, and check results. Link the audit and version notes.
+2. Post `@coderabbitai review` as a PR comment. Monitor CodeRabbit's result,
+   review threads, and GitHub checks in the current task. Wait for a completed
+   review of the current head, including an explicit result if there are no
+   findings. A skipped review or a summary alone leaves the review pending.
+   Diagnose delays or skipped reviews and request a new review when needed. See
+   [CodeRabbit review commands](https://docs.coderabbit.ai/guides/commands).
+3. Verify findings against the diff and upstream evidence. Fix actionable
+   issues, rerun affected checks, commit and push the fixes, and address the
+   corresponding threads with the fix or the evidence for leaving the code as
+   is. Wait for CodeRabbit and CI on the new head. Repeat until all actionable
+   findings are resolved and the checks pass.
+4. Confirm the PR meets the base branch's merge requirements. Merge with a
+   head-SHA guard for the verified commit. Use squash merge when available, as
+   in recent bumps. Confirm GitHub reports the PR as merged. If review or merge
+   is blocked after available recovery steps, report the PR link and the blocker.
+
+## Report the outcome
+
 Report in the user's language:
 
 1. Query time; npm `latest`, the highest stable release and its channel; the
@@ -205,6 +239,9 @@ Report in the user's language:
    or unverified checks with reasons.
 
 If there are no functional differences, state that no new migration rules are
-needed and identify the versions and evidence examined. Complete local changes
-and verification; commit, push, open a PR, or publish only according to the
-user's separate authorization.
+needed and identify the versions and evidence examined. When there are no
+changes to commit, report the outcome without opening an empty PR.
+
+For a merged PR, include its link and tell the user they can release the
+migrator. The bump workflow ends with that handoff. Release and publication
+are separate requests.
