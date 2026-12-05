@@ -14,6 +14,7 @@ import type { ResolvedPnpmTarget } from '../../types'
 import { getPackageMapSection } from '../../utils/package-maps'
 import { supportsMinimumVersion } from '../compatibility/version'
 import { parseIncludeSettings } from '../sources/includes/selectors'
+import { hasIncompatibleVersionedExclusions } from './exclusion-patterns'
 
 /**
  * Check unsigned configuration integers without losing precision in JavaScript.
@@ -30,10 +31,14 @@ function isUnsignedInteger(value: unknown): boolean {
  * Validate the strictly typed boot policy introduced in pnpm 12.15.
  *
  * @param value - Untrusted boot policy section
+ * @param target - Release controlling exclusion pattern support
  *
  * @returns Whether a field or value falls outside the upstream schema
  */
-function hasInvalidBootConfig(value: unknown): boolean {
+function hasInvalidBootConfig(
+  value: unknown,
+  target: ResolvedPnpmTarget,
+): boolean {
   if (value === null) {
     return false
   }
@@ -47,7 +52,12 @@ function hasInvalidBootConfig(value: unknown): boolean {
         return entry !== null && !isUnsignedInteger(entry)
       case 'minimumReleaseAgeExclude':
       case 'trustPolicyExclude':
-        return entry !== null && (!isArray(entry) || !entry.every(isString))
+        return (
+          entry !== null &&
+          (!isArray(entry) ||
+            !entry.every(isString) ||
+            hasIncompatibleVersionedExclusions(entry, target))
+        )
       case 'minimumReleaseAgeStrict':
       case 'minimumReleaseAgeIgnoreMissingTime':
         return entry !== null && !isBoolean(entry)
@@ -157,7 +167,7 @@ export function hasIncompatibleBootSetting(
   if (key === 'bootConfig') {
     return (
       !supportsMinimumVersion(target.version, PNPM_V12_15_MINIMUM_VERSION) ||
-      hasInvalidBootConfig(value)
+      hasInvalidBootConfig(value, target)
     )
   }
   if (key === 'maxTarballUnpackedSize') {

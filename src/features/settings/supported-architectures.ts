@@ -1,12 +1,16 @@
-import { isArray, isString } from '@ntnyq/utils'
+import { isArray, isPlainObject, isString } from '@ntnyq/utils'
 import {
   ADDITIONAL_PLATFORM_CPU_PATTERN,
+  ARCHITECTURE_AXIS_FIELDS,
+  ARCHITECTURE_POLICY_FIELDS,
   LEGACY_PLATFORM_CPU_PATTERN,
   MAX_PLATFORM_TAG_NUMBER,
   NODE_PLATFORM_OS_PATTERN,
+  PLATFORM_CPU_ALIASES,
   PLATFORM_FLOOR_PATTERNS,
   PNPM_V12_5_MINIMUM_VERSION,
   PNPM_V12_18_MINIMUM_VERSION,
+  PNPM_V12_26_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { supportsMinimumVersion } from '../compatibility/version'
@@ -16,36 +20,46 @@ import { supportsMinimumVersion } from '../compatibility/version'
  *
  * @param entry - Platform list entry
  * @param extended - Whether additional Node.js platforms are supported
+ * @param coverage - Whether to normalize CPU aliases for a coverage comparison
  *
  * @returns System, architecture and remaining tag parts, or undefined
  */
-function parsePlatform(entry: string, extended: boolean): string[] | undefined {
+function parsePlatform(
+  entry: string,
+  extended: boolean,
+  coverage = false,
+): [string, string, ...string[]] | undefined {
   const [head = '', cpu = '', ...parts] = entry.split('-')
+  const normalizedCpu = coverage ? (PLATFORM_CPU_ALIASES.get(cpu) ?? cpu) : cpu
   const knownOs = extended
     ? NODE_PLATFORM_OS_PATTERN.test(head)
     : ['linux', 'darwin', 'win32'].includes(head)
   if (knownOs) {
     if (
       LEGACY_PLATFORM_CPU_PATTERN.test(cpu) ||
-      (extended && ADDITIONAL_PLATFORM_CPU_PATTERN.test(cpu))
+      (extended && ADDITIONAL_PLATFORM_CPU_PATTERN.test(normalizedCpu))
     ) {
-      return [head, cpu, ...parts]
+      return [head, normalizedCpu, ...parts]
     }
     return undefined
   }
-  if (!LEGACY_PLATFORM_CPU_PATTERN.test(head)) {
+  const tripleCpu = coverage ? (PLATFORM_CPU_ALIASES.get(head) ?? head) : head
+  if (
+    !LEGACY_PLATFORM_CPU_PATTERN.test(head) &&
+    !(coverage && tripleCpu === 'loong64')
+  ) {
     return undefined
   }
   const system = [cpu, ...parts].join('-')
   if (system === 'apple-darwin') {
-    return ['darwin', head]
+    return ['darwin', tripleCpu]
   }
   if (system === 'pc-windows-msvc') {
-    return ['win32', head]
+    return ['win32', tripleCpu]
   }
   const libc = system.replace(/^unknown-linux-/u, '')
   if (/^(?:gnu|glibc|musl|(?:manylinux|musllinux)_\d+_\d+)$/u.test(libc)) {
-    return ['linux', head, libc]
+    return ['linux', tripleCpu, libc]
   }
   return undefined
 }
@@ -104,6 +118,91 @@ function hasValidExtendedParts(os: string, parts: string[]): boolean {
 }
 
 /**
+ * Canonicalize a coverage entry for comparison without changing its source.
+ *
+ * @param entry - Untrusted platform name
+ * @returns Coverage identity, or undefined for an invalid entry
+ */
+function normalizeCoveragePlatform(entry: unknown): string | undefined {
+  if (!isString(entry) || /\s/u.test(entry)) {
+    return undefined
+  }
+  if (entry === 'current') {
+    return entry
+  }
+  const platform = parsePlatform(entry, true, true)
+  if (!platform) {
+    return undefined
+  }
+  const [os, cpu, ...parts] = platform
+  if (!hasValidExtendedParts(os, parts)) {
+    return undefined
+  }
+  return [
+    os,
+    cpu,
+    ...parts.filter(part => !['gnu', 'glibc'].includes(part)),
+  ].join('-')
+}
+
+/**
+ * Validate pnpm 12.26 coverage lists and reject mixed axis and policy forms.
+ *
+ * @param value - Untrusted architecture mapping
+ * @param target - Release controlling architecture policy support
+ * @returns Whether a platform policy cannot migrate
+ */
+function hasIncompatiblePlatformPolicy(
+  value: Record<string, unknown>,
+  target: ResolvedPnpmTarget,
+): boolean {
+  const policyFields: readonly string[] = ARCHITECTURE_POLICY_FIELDS
+  const axisFields: readonly string[] = ARCHITECTURE_AXIS_FIELDS
+  if (!policyFields.some(field => Object.hasOwn(value, field))) {
+    return false
+  }
+  if (!supportsMinimumVersion(target.version, PNPM_V12_26_MINIMUM_VERSION)) {
+    return true
+  }
+  const hasPolicyLists = policyFields.some(
+    field => Object.hasOwn(value, field) && value[field] !== null,
+  )
+  const platforms = new Map<string, string[]>()
+  for (const [field, list] of Object.entries(value)) {
+    if (policyFields.includes(field)) {
+      if (list !== null) {
+        if (!isArray(list) || !list.length) {
+          return true
+        }
+        const normalized = list.map(normalizeCoveragePlatform)
+        if (!normalized.every(isString)) {
+          return true
+        }
+        platforms.set(field, normalized)
+      }
+    } else if (
+      !axisFields.includes(field) ||
+      (list !== null &&
+        (hasPolicyLists || !isArray(list) || !list.every(isString)))
+    ) {
+      return true
+    }
+  }
+  const resolve = platforms.get('resolve')
+  if (!resolve) {
+    return false
+  }
+  const uncovered = new Set(
+    [
+      ...(platforms.get('fetch') ?? []),
+      ...(platforms.get('required') ?? []),
+    ].filter(platform => platform !== 'current' && !resolve.includes(platform)),
+  )
+  // Only pnpm can check whether an unresolved name matches the install host.
+  return uncovered.size > (resolve.includes('current') ? 1 : 0)
+}
+
+/**
  * Validate one entry using the exact target's platform vocabulary.
  *
  * @param entry - Untrusted array item
@@ -137,21 +236,26 @@ function isSupportedPlatform(entry: unknown, extended: boolean): boolean {
 }
 
 /**
- * Reject an entire platform list when any entry cannot be consumed by the target.
- * Legacy OS/CPU/libc axis objects keep their existing migration behavior.
+ * Reject a platform list or policy when any part is incompatible.
  *
  * @param key - Canonical setting name
  * @param value - Incoming or existing workspace value
  * @param target - Confirmed target version and major schema
  *
- * @returns Whether the list must remain in its source
+ * @returns Whether the architecture setting must remain in its source
  */
-export function hasIncompatiblePlatformList(
+export function hasIncompatibleSupportedArchitectures(
   key: string,
   value: unknown,
   target: ResolvedPnpmTarget,
 ): boolean {
-  if (key !== 'supportedArchitectures' || !isArray(value)) {
+  if (key !== 'supportedArchitectures') {
+    return false
+  }
+  if (isPlainObject(value)) {
+    return hasIncompatiblePlatformPolicy(value, target)
+  }
+  if (!isArray(value)) {
     return false
   }
   const extended = supportsMinimumVersion(

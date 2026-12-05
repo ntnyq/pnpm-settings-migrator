@@ -9,16 +9,19 @@ import {
   PNPM_V12_12_1_MINIMUM_VERSION,
   PNPM_V12_16_MINIMUM_VERSION,
   PNPM_V12_25_MINIMUM_VERSION,
+  PNPM_V12_26_MINIMUM_VERSION,
+  PNPM_V12_27_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { supportsMinimumVersion } from '../compatibility/version'
+import { hasIncompatibleVersionedExclusions } from './exclusion-patterns'
 import { hasIncompatibleOverrides } from './overrides'
 import { hasInvalidPermissionSettings } from './permissions'
 import { hasIncompatibleV11SettingValue } from './pnpm-v11-values'
 import { hasInvalidV12MappingEntries } from './pnpm-v12-mappings'
 import { hasIncompatibleV12SettingValue } from './pnpm-v12-values'
 import { hasInvalidRemoteCacheValue } from './remote-cache'
-import { hasIncompatiblePlatformList } from './supported-architectures'
+import { hasIncompatibleSupportedArchitectures } from './supported-architectures'
 
 /**
  * Bounds of the signed 32-bit integer used by pnpm's task priority.
@@ -40,6 +43,9 @@ function hasInvalidVersionedScalarValue(
   value: unknown,
   target: ResolvedPnpmTarget,
 ): boolean {
+  if (['minimumReleaseAgeExclude', 'trustPolicyExclude'].includes(key)) {
+    return hasIncompatibleVersionedExclusions(value, target)
+  }
   if (key === 'hoistingLimits' && value === 'projects') {
     return !supportsMinimumVersion(target.version, PNPM_V12_25_MINIMUM_VERSION)
   }
@@ -182,7 +188,11 @@ function isReservedRegistryPrefix(
     (prefix.toLowerCase() === 'pkg' &&
       supportsMinimumVersion(target.version, PNPM_V12_5_MINIMUM_VERSION)) ||
     (prefix === 'tool' &&
-      supportsMinimumVersion(target.version, PNPM_V12_12_1_MINIMUM_VERSION))
+      supportsMinimumVersion(target.version, PNPM_V12_12_1_MINIMUM_VERSION)) ||
+    (prefix === 'aqua' &&
+      supportsMinimumVersion(target.version, PNPM_V12_26_MINIMUM_VERSION)) ||
+    (prefix === 'gh-release' &&
+      supportsMinimumVersion(target.version, PNPM_V12_27_MINIMUM_VERSION))
   )
 }
 
@@ -206,7 +216,7 @@ export function hasIncompatibleSettingValue(
     hasIncompatibleOverrides(key, value, target) ||
     hasInvalidPermissionSettings(key, value, target) ||
     hasInvalidV12MappingEntries(key, value, target) ||
-    hasIncompatiblePlatformList(key, value, target) ||
+    hasIncompatibleSupportedArchitectures(key, value, target) ||
     hasInvalidRemoteCacheValue(key, value) ||
     hasInvalidReleaseValue(key, value, target) ||
     hasIncompatibleV11SettingValue(key, value, target) ||

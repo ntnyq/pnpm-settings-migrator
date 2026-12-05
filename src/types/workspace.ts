@@ -162,6 +162,16 @@ export interface PnpmSettingsV11 {
    */
   confirmModulesPurge?: boolean
   /**
+   * Package selectors exempt from release-age checks. Versioned wildcard
+   * selectors inside a literal scope are supported in pnpm 12.26+.
+   */
+  minimumReleaseAgeExclude?: string[] | null
+  /**
+   * Package selectors exempt from trust policy checks. Versioned wildcard
+   * selectors inside a literal scope are supported in pnpm 12.26+.
+   */
+  trustPolicyExclude?: string[] | null
+  /**
    * Release-age exclusion pruning policy preserved by the v11 and v12 targets.
    */
   minimumReleaseAgeExcludePrune?: boolean

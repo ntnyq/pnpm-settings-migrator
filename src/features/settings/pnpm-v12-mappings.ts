@@ -6,6 +6,7 @@ import {
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { supportsMinimumVersion } from '../compatibility/version'
+import { hasInvalidReleaseToolDeclarations } from './gh-release-tools'
 
 /**
  * Detect null non-optional versioning collections and their nested lists.
@@ -86,20 +87,23 @@ function hasInvalidVersioningFields(value: Record<string, unknown>): boolean {
 }
 
 /**
- * Check nested non-optional mappings and lists after pnpm's 12.18 YAML upgrade.
+ * Check versioned configuration mappings and their nested lists.
  * Top-level optional settings and optional fields can still be null.
  *
  * @param key - Canonical workspace setting
  * @param value - Incoming or existing workspace value
  * @param target - Resolved major and optional exact release
  *
- * @returns Whether a null entry would make pnpm reject the complete document
+ * @returns Whether a mapping contains an unsupported field or value
  */
 export function hasInvalidV12MappingEntries(
   key: string,
   value: unknown,
   target: ResolvedPnpmTarget,
 ): boolean {
+  if (key === 'ghReleaseTools') {
+    return hasInvalidReleaseToolDeclarations(value)
+  }
   if (!isPlainObject(value)) {
     return false
   }

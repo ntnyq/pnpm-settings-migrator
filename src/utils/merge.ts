@@ -7,10 +7,36 @@ import {
   uniqueWith,
 } from '@ntnyq/utils'
 import { defu } from 'defu'
-import { ORDERED_FILTER_SETTINGS } from '../constants'
+import {
+  ARCHITECTURE_AXIS_FIELDS,
+  ARCHITECTURE_POLICY_FIELDS,
+  ORDERED_FILTER_SETTINGS,
+} from '../constants'
 import type { PnpmWorkspace, MergeStrategy } from '../types'
 import { getPackageMapSection, PACKAGE_MAP_MARKERS } from './package-maps'
 import { keepsOverrideOrder, isSameSetting } from './setting-value'
+
+/**
+ * Check for architecture mappings that pnpm cannot combine.
+ *
+ * @param existing - Architecture setting in the workspace
+ * @param incoming - Architecture setting from a migration source
+ * @returns Whether one mapping uses axes and the other uses platform lists
+ */
+function hasConflictingArchitectureForms(
+  existing: PnpmWorkspace['supportedArchitectures'],
+  incoming: PnpmWorkspace['supportedArchitectures'],
+): boolean {
+  if (!isPlainObject(existing) || !isPlainObject(incoming)) {
+    return false
+  }
+  return (
+    (ARCHITECTURE_POLICY_FIELDS.some(field => isArray(existing[field])) &&
+      ARCHITECTURE_AXIS_FIELDS.some(field => isArray(incoming[field]))) ||
+    (ARCHITECTURE_AXIS_FIELDS.some(field => isArray(existing[field])) &&
+      ARCHITECTURE_POLICY_FIELDS.some(field => isArray(incoming[field])))
+  )
+}
 
 /**
  * Identify arrays where a later private or public hoist pattern can win.
@@ -26,6 +52,22 @@ function isOrderedHoistPattern(path: readonly string[]): boolean {
     setting === 'nodeLinker' &&
     option === 'hoist' &&
     (scope === 'private' || scope === 'public')
+  )
+}
+
+/**
+ * Identify release tool lists whose ordering controls the selected asset or command.
+ *
+ * @param path - Setting and containing keys from the workspace root
+ * @returns Whether the array is the repository's command or platform override list
+ */
+function isOrderedReleaseToolList(path: readonly string[]): boolean {
+  const [setting, repository, field, extra] = path
+  return (
+    setting === 'ghReleaseTools' &&
+    repository !== undefined &&
+    extra === undefined &&
+    (field === 'files' || field === 'overrides')
   )
 }
 
@@ -127,12 +169,14 @@ function mergeWithArrayDedupe(
         writable: true,
       })
     } else if (isArray(existingValue) && isArray(incomingValue)) {
-      result[key] = isOrderedHoistPattern([...path, key])
-        ? mergeOrderedSequence(existingValue, incomingValue, key)
-        : uniqueWith(
-            unique<unknown>([...existingValue, ...incomingValue]),
-            isDeepStrictEqual,
-          )
+      const arrayPath = [...path, key]
+      result[key] =
+        isOrderedHoistPattern(arrayPath) || isOrderedReleaseToolList(arrayPath)
+          ? mergeOrderedSequence(existingValue, incomingValue, key)
+          : uniqueWith(
+              unique<unknown>([...existingValue, ...incomingValue]),
+              isDeepStrictEqual,
+            )
     } else if (isPlainObject(existingValue) && isPlainObject(incomingValue)) {
       // Both are objects - recursively merge
       result[key] = mergeWithArrayDedupe(
@@ -201,11 +245,21 @@ export function mergeByStrategy(
     isPlainObject(existingLinker) &&
     isPlainObject(incomingLinker) &&
     existingLinker.type !== incomingLinker.type
+  const differentArchitectureForms = hasConflictingArchitectureForms(
+    existing.supportedArchitectures,
+    incoming.supportedArchitectures,
+  )
   const fallback = (settings: PnpmWorkspace) => {
-    if (!differentLinkerTypes) {
+    if (!differentLinkerTypes && !differentArchitectureForms) {
       return settings
     }
-    const { nodeLinker: _, ...remaining } = settings
+    const remaining = { ...settings }
+    if (differentLinkerTypes) {
+      delete remaining.nodeLinker
+    }
+    if (differentArchitectureForms) {
+      delete remaining.supportedArchitectures
+    }
     return remaining
   }
   switch (strategy) {
@@ -240,7 +294,7 @@ export function mergeByStrategy(
 }
 
 /**
- * Check migrated values while retaining context for nested hoist patterns.
+ * Check migrated values while retaining context for ordered nested lists.
  *
  * @param actual - Value stored in the final destination
  * @param expected - Incoming value that must be preserved
@@ -255,14 +309,23 @@ function containsValue(
 ): boolean {
   const key = path.at(-1)
   if (isArray(actual) && isArray(expected)) {
+    if (isOrderedReleaseToolList(path)) {
+      return expected.length === 0
+        ? actual.length === 0
+        : isDeepStrictEqual(actual.slice(-expected.length), expected)
+    }
     if (isOrderedHoistPattern(path)) {
       return (
         expected.length === 0 ||
         isDeepStrictEqual(actual.slice(-expected.length), expected)
       )
     }
-    // An empty chosen-skill list denies every skill, rather than adding none.
-    if (key === 'skills' && expected.length === 0) {
+    // Empty skill and platform filters disable every selection.
+    if (
+      expected.length === 0 &&
+      (key === 'skills' ||
+        (key === 'supported_envs' && path[0] === 'ghReleaseTools'))
+    ) {
       return actual.length === 0
     }
     return expected.every(expectedItem =>

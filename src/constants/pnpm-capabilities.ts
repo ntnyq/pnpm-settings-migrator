@@ -186,6 +186,18 @@ export const PNPM_V12_24_MINIMUM_VERSION = [12, 24, 0] as const
 export const PNPM_V12_25_MINIMUM_VERSION = [12, 25, 0] as const
 
 /**
+ * Release adding platform policies, build cache keys, and scoped exclusions.
+ */
+// eslint-disable-next-line no-magic-numbers -- Exact release components are capability data.
+export const PNPM_V12_26_MINIMUM_VERSION = [12, 26, 0] as const
+
+/**
+ * Release consuming GitHub release tool declarations and reserving their prefix.
+ */
+// eslint-disable-next-line no-magic-numbers -- Exact release components are capability data.
+export const PNPM_V12_27_MINIMUM_VERSION = [12, 27, 0] as const
+
+/**
  * Non-optional Python arrays that no longer deserialize null from pnpm 12.18.
  */
 export const PNPM_PYTHON_ARRAY_SETTINGS: readonly string[] = [
@@ -238,6 +250,11 @@ export const PNPM_V12_7_WORKSPACE_SETTINGS: readonly string[] = [
  * @see https://github.com/pnpm/pnpm/blob/v12.4.0/pnpm/crates/config/src/workspace_yaml.rs
  */
 export const PNPM_SETTINGS_CAPABILITIES: readonly PnpmSettingsCapability[] = [
+  {
+    minimumVersion: PNPM_V12_27_MINIMUM_VERSION,
+    workspaceFields: ['ghReleaseTools'],
+    taskFields: [],
+  },
   {
     minimumVersion: PNPM_V12_23_MINIMUM_VERSION,
     workspaceFields: [
