@@ -35,14 +35,17 @@ describe('resolved pnpm capabilities', () => {
         compatibility: 'auto',
         packageManager: `pnpm@${version}`,
       })
+
       expect(target.compatibility).toBe('v12')
       expect(target.workspaceSettings.has('pipelines')).toBe(expected)
       expect(target.workspaceSettings.has('packageConfigs')).toBe(expected)
       expect(target.taskSettings.has('outputs')).toBe(expected)
+
       const fallback = resolvePnpmTarget({
         compatibility: 'auto',
         devPackageManager: { name: 'pnpm', version },
       })
+
       expect(fallback.workspaceSettings.has('pipelines')).toBe(expected)
     },
   )
@@ -52,6 +55,7 @@ describe('resolved pnpm capabilities', () => {
       compatibility: 'v12',
       packageManager: 'pnpm@12.4.0',
     })
+
     expect(target.version?.raw).toBe('12.4.0')
     expect(target.workspaceSettings.has('pipelines')).toBe(true)
   })
@@ -62,6 +66,7 @@ describe('resolved pnpm capabilities', () => {
       packageManager: 'pnpm@10.34.5',
       devPackageManager: { name: 'pnpm', version: '12.4.0' },
     })
+
     expect(target.version).toBeUndefined()
     expect(target.workspaceSettings.has('globalShims')).toBe(true)
     expect(target.workspaceSettings.has('pipelines')).toBe(false)
@@ -73,6 +78,7 @@ describe('resolved pnpm capabilities', () => {
       packageManager: 'pnpm@12.3.4',
       devPackageManager: { name: 'pnpm', version: '12.4.0' },
     })
+
     expect(target.version?.raw).toBe('12.3.4')
     expect(target.workspaceSettings.has('pipelines')).toBe(false)
   })
@@ -83,6 +89,7 @@ describe('resolved pnpm capabilities', () => {
       packageManager: 'pnpm@^12.0.0',
       devPackageManager: { name: 'pnpm', version: '12.4.0' },
     })
+
     expect(target.version).toBeUndefined()
     expect(target.workspaceSettings.has('pipelines')).toBe(false)
   })
@@ -95,6 +102,7 @@ describe('resolved pnpm capabilities', () => {
         { name: 'pnpm', version: '12.4.0' },
       ],
     })
+
     expect(target.version?.raw).toBe('12.4.0')
     expect(target.workspaceSettings.has('pipelines')).toBe(true)
   })
@@ -107,6 +115,7 @@ describe('resolved pnpm capabilities', () => {
         { name: 'pnpm', version: '12.3.4' },
       ],
     })
+
     expect(target.version).toBeUndefined()
     expect(target.workspaceSettings.has('pipelines')).toBe(false)
   })
@@ -118,6 +127,7 @@ describe('resolved pnpm capabilities', () => {
       packageManager: 'pnpm@10.34.5',
       devPackageManager: { name: 'pnpm', version: '11.26.0' },
     })
+
     expect(target.compatibility).toBe('v12')
     expect(target.version?.raw).toBe('12.5.0')
     expect(target.workspaceSettings.has('pipelines')).toBe(true)
@@ -125,6 +135,7 @@ describe('resolved pnpm capabilities', () => {
 
   it('preserves v11 packageConfigs without requiring a precise version', () => {
     const target = resolvePnpmTarget({ compatibility: 'v11' })
+
     expect(target.workspaceSettings.has('packageConfigs')).toBe(true)
     expect(target.workspaceSettings.has('pipelines')).toBe(false)
   })

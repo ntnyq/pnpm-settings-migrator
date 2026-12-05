@@ -42,6 +42,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
     'infers the release and preserves its declaration %j',
     async declaration => {
       await writePackageJson({ ...declaration, pnpm: settings })
+
       expect(
         (await migratePnpmSettings({ cwd: testDir })).warnings,
       ).toStrictEqual([])
@@ -65,6 +66,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
         packageManager,
         pnpm: { ...settings, saveExact: true },
       })
+
       expect(
         (
           await migratePnpmSettings({ cwd: testDir, compatibility: 'v12' })
@@ -104,6 +106,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       await writeNpmrc(`${npmrc}save-exact=true\n${registry}`)
       await writePackageJson({ packageManager: `pnpm@${pin}` })
       await migratePnpmSettings({ cwd: testDir, targetVersion: version })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
         ...migrated,
@@ -122,6 +125,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
   ])('preserves explicit release settings %j', async pnpm => {
     await writePackageJson({ pnpm })
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(pnpm)
     expect(JSON.parse(await readWorkspaceFile('package.json'))).toStrictEqual(
       {},
@@ -154,6 +158,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
     async pnpm => {
       await writePackageJson({ pnpm: { ...pnpm, saveExact: true } })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -177,6 +182,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
         cwd: testDir,
         targetVersion: version,
       })
+
       expect(result.warnings.join()).toContain('overrides')
       expect((await readWorkspaceYaml()).overrides).toStrictEqual({
         'foo@*': '1.0.0',
@@ -198,6 +204,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
     async version => {
       const section = '[overrides]\n# keep siblings\nlib-*=1.0.0\nvalid=2.0.0\n'
       await writeNpmrc(`save-exact=true\n${section}`)
+
       expect(
         (
           await migratePnpmSettings({ cwd: testDir, targetVersion: version })
@@ -225,6 +232,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('overrides')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         overrides: { 'other@*': 'link:./new' },
@@ -245,6 +253,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       const yaml = stringify(pnpm)
       await writeWorkspaceYaml(yaml)
       await writeNpmrc('save-exact=true\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: version }),
       ).rejects.toThrow(/overrides|publishBranch/u)
@@ -263,6 +272,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
     async packageConfigs => {
       await writeWorkspaceYaml('sharedWorkspaceLockfile: false\n')
       await writePackageJson({ pnpm: { packageConfigs } })
+
       expect(
         (
           await migratePnpmSettings({ cwd: testDir, targetVersion: preceding })
@@ -276,7 +286,9 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         sharedWorkspaceLockfile: false,
       })
+
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect((await readWorkspaceYaml()).packageConfigs).toStrictEqual(
         packageConfigs,
       )
@@ -293,6 +305,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
     )
     await writeWorkspaceFile('packages/app/package.json', '{"name":"app"}')
     await writeWorkspaceFile('packages/app/.npmrc', ini)
+
     expect(
       (
         await migratePnpmSettings({ cwd: testDir, targetVersion: preceding })
@@ -318,6 +331,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
     await writeWorkspaceFile('packages/app/package.json', '{"name":"app"}')
     await writeWorkspaceFile('packages/app/.npmrc', `${npmrc}save-exact=true\n`)
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings.join()).toContain('Kept subproject settings')
     await expect(readWorkspaceFile('packages/app/.npmrc')).resolves.toBe(npmrc)
     expect((await readWorkspaceYaml()).packageConfigs).toStrictEqual({
@@ -337,6 +351,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       targetVersion,
       replaceDeprecated: true,
     })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(pnpm)
     expect(JSON.parse(await readWorkspaceFile('package.json'))).toStrictEqual(
       {},
@@ -350,6 +365,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       resolutions: { lib: '3.0.0', extra: '4.0.0' },
     })
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(Object.entries((await readWorkspaceYaml()).overrides)).toStrictEqual(
       [
         ['lib@*', '1.0.0'],
@@ -373,6 +389,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       },
     })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings.join()).toContain(
       'explicit pnpm override was retained',
     )
@@ -395,6 +412,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       await writeWorkspaceYaml(yaml)
       await writePackageJson({ pnpm: { ...releaseSettings } })
       await migratePnpmSettings({ cwd: testDir, targetVersion, sortKeys: true })
+
       expect(
         Object.entries(
           parse(await readWorkspaceFile('pnpm-workspace.yaml'), { merge: true })
@@ -416,6 +434,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
       await writeWorkspaceYaml(root)
       await writeWorkspaceFile('policy.yaml', owner)
       await writeNpmrc('git-tag-version=false\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('packageConfigs')
@@ -467,6 +486,7 @@ describe('pnpm 12.17 workspace settings and overrides', () => {
           strategy,
           sortKeys: true,
         })
+
         await expect(readWorkspaceFile(path)).resolves.toContain(
           stringify({ overrides: expected }).trim(),
         )

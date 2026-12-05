@@ -44,6 +44,7 @@ describe.each(projectRefusedSettings)('pnpm $version $key', fixture => {
       const warnings = result.warnings.filter(warning =>
         warning.includes('project-refused'),
       )
+
       expect(warnings).toHaveLength(2)
       expect(warnings.join()).toContain(`"${key}"`)
       expect(warnings.join()).toContain(`"${npmrc.split('=')[0]}"`)

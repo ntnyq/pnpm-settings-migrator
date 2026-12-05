@@ -21,6 +21,7 @@ describe('migratePnpmSettings/ordered filters', () => {
       await writePackageJson({ pnpm: { ...settings, saveExact: true } })
       await writeNpmrc(npmrc)
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -39,6 +40,7 @@ describe('migratePnpmSettings/ordered filters', () => {
       await writeWorkspaceYaml(original)
       await writePackageJson({ pnpm: { saveExact: true } })
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({
           cwd: testDir,

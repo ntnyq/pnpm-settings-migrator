@@ -41,6 +41,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
       pnpm: { ghReleaseTools },
     })
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({ ghReleaseTools })
     expect(
@@ -67,6 +68,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
         pnpm: { ghReleaseTools, saveExact: true },
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -94,6 +96,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
       cwd: testDir,
       targetVersion: '12.27.0',
     })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       ghReleaseTools: tools,
@@ -127,6 +130,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
       cwd: testDir,
       targetVersion: '12.27.0',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -143,6 +147,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
       cwd: testDir,
       targetVersion: '12.27.0',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceFile('.npmrc')).resolves.toBe(retained)
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
@@ -179,6 +184,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
         targetVersion: version,
         replaceDeprecated: true,
       })
+
       expect(result.warnings.length > 0).toBe(!accepted)
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
@@ -205,6 +211,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
       const yaml = stringify(settings)
       await writeWorkspaceYaml(yaml)
       await writeNpmrc('save-exact=true\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: version }),
       ).rejects.toThrow('pnpm-workspace.yaml is incompatible')
@@ -261,6 +268,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
         targetVersion: '12.27.0',
         strategy,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         ghReleaseTools: { [repository]: expected },
       })
@@ -278,6 +286,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
     await writeWorkspaceYaml(stringify(existing))
     await writePackageJson({ pnpm: { ghReleaseTools: emptyFilter } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.27.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(existing)
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,

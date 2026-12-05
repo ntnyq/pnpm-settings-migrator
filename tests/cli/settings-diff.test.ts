@@ -22,6 +22,7 @@ describe('settings diff', () => {
       })
 
       expect(lines.map(line => line.kind)).toStrictEqual(['removed', 'added'])
+
       for (const line of lines) {
         expect(line.value).toContain(`${scheme}//***@proxy.example.test/`)
         expect(line.value).not.toMatch(/user|review|secret|before|after/u)

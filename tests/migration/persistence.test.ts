@@ -107,8 +107,10 @@ describe('migratePnpmSettings/persistence', () => {
       pnpm: { saveExact: true },
       devEngines: { runtime: { version: '22.13.0' } },
     })
+
     writeFailure.cleanup = false
     await migratePnpmSettings({ cwd: testDir, compatibility: 'v11' })
+
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
     ).toBeUndefined()

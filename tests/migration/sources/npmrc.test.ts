@@ -101,6 +101,7 @@ describe('migratePnpmSettings/npmrc values', () => {
   it('converts required-scripts for v11', async () => {
     await writeNpmrc('required-scripts=build\n')
     await migratePnpmSettings({ cwd: testDir, compatibility: 'v11' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       requiredScripts: ['build'],
     })
@@ -116,6 +117,7 @@ describe('migratePnpmSettings/npmrc values', () => {
       cwd: testDir,
       compatibility: 'v12',
     })
+
     expect(result.changedFiles).toStrictEqual([])
     expect(result.warnings.join()).toContain(line.split('=')[0])
     await expect(readWorkspaceFile('.npmrc')).resolves.toBe(`${line}\n`)

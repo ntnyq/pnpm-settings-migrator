@@ -70,6 +70,7 @@ describe('pnpm 12.14 cache exclusions', () => {
         pnpm: { sideEffectsCache: cache, saveExact: true },
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings.length > 0).toBe(!supported)
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
@@ -84,6 +85,7 @@ describe('pnpm 12.14 cache exclusions', () => {
       cwd: testDir,
       targetVersion: '12.14.0',
     })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       sideEffectsCache: dynamicCache,
@@ -100,6 +102,7 @@ describe('pnpm 12.14 cache exclusions', () => {
       cwd: testDir,
       targetVersion: '12.14.0',
     })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       sideEffectsCache: dynamicCache,
@@ -117,6 +120,7 @@ describe('pnpm 12.14 cache exclusions', () => {
         pnpm: { sideEffectsCache: dynamicCache, saveExact: true },
       })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -131,6 +135,7 @@ describe('pnpm 12.14 cache exclusions', () => {
     await writePackageJson({
       pnpm: { sideEffectsCache: invalid, saveExact: true },
     })
+
     expect(
       (
         await migratePnpmSettings({ cwd: testDir, targetVersion: '12.14.0' })
@@ -157,6 +162,7 @@ describe('pnpm 12.14 cache exclusions', () => {
       await writeWorkspaceYaml(original)
       await writePackageJson({ pnpm: { saveExact: true } })
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('incompatible')
@@ -173,6 +179,7 @@ describe('pnpm 12.14 cache exclusions', () => {
     { exclude: ['java'], remote: { org: 'acme', packages: ['java'] } },
   ])('preserves optional exclusions %j', async sideEffectsCache => {
     await writePackageJson({ pnpm: { sideEffectsCache } })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion: '12.14.0' }))
         .warnings,
@@ -194,6 +201,7 @@ describe('pnpm 12.14 cache exclusions', () => {
       targetVersion: '12.14.0',
       replaceDeprecated: true,
     })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       sideEffectsCache: { exclude: ['java'], read: true, write: false },
     })
@@ -232,6 +240,7 @@ describe('pnpm 12.14 cache exclusions', () => {
         targetVersion: '12.14.0',
         strategy,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         sideEffectsCache: expected,
       })

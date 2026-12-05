@@ -29,6 +29,7 @@ describe('pnpm 11.29 workspace validation', () => {
     for (const key of Object.keys(invalidSettings)) {
       expect(result.warnings.join()).toContain(key)
     }
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
     })
@@ -41,6 +42,7 @@ describe('pnpm 11.29 workspace validation', () => {
     await writePackageJson({ pnpm: invalidSettings })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.13' })
     const { sideEffectsCache, ...otherSettings } = invalidSettings
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(otherSettings)
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -60,6 +62,7 @@ describe('pnpm 11.29 workspace validation', () => {
       tasks: { build: {} },
     }
     await writePackageJson({ pnpm: settings })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
@@ -80,6 +83,7 @@ describe('pnpm 11.29 workspace validation', () => {
       const workspace = stringify({ [key]: value })
       await writeWorkspaceYaml(workspace)
       await writeNpmrc('save-exact=true\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow(key)
@@ -100,6 +104,7 @@ describe('pnpm 11.29 workspace validation', () => {
         cwd: testDir,
         targetVersion: version,
       })
+
       expect(result.warnings.join()).toMatch(/project-refused.*"otp"/u)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -109,7 +114,9 @@ describe('pnpm 11.29 workspace validation', () => {
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
       })
+
       await writeWorkspaceYaml('otp: placeholder\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: version }),
       ).rejects.toThrow('refused: "otp"')

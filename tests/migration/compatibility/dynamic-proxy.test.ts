@@ -36,6 +36,7 @@ describe('migratePnpmSettings/dynamic proxy values', () => {
       )
       const original = await readWorkspaceFile('.npmrc')
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: 'isolated',
       })
@@ -55,6 +56,7 @@ describe('migratePnpmSettings/dynamic proxy values', () => {
     async targetVersion => {
       const original = stringify(proxies)
       await writeWorkspaceYaml(original)
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('dynamic proxy settings')
@@ -76,6 +78,7 @@ describe('migratePnpmSettings/dynamic proxy values', () => {
       }
       await writePackageJson({ pnpm: literals })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(literals)
     },
   )

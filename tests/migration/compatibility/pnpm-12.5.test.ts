@@ -43,6 +43,7 @@ describe('pnpm 12.5 settings', () => {
     async targetVersion => {
       await writePackageJson({ pnpm: latestSettings })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(latestSettings)
       expect(
@@ -56,6 +57,7 @@ describe('pnpm 12.5 settings', () => {
     const original = stringify(latestSettings)
     await writeWorkspaceYaml(original)
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.changedFiles).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
       original,
@@ -70,6 +72,7 @@ describe('pnpm 12.5 settings', () => {
         pnpm: { ...latestSettings, nodeLinker: 'isolated' },
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: 'isolated',
@@ -84,6 +87,7 @@ describe('pnpm 12.5 settings', () => {
     await writePackageJson({ pnpm: latestSettings })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.5.0' })
     const { registries, ...supported } = latestSettings
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(supported)
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -96,6 +100,7 @@ describe('pnpm 12.5 settings', () => {
     } as const
     await writePackageJson({ pnpm: { registries } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.5.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({ registries })
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -124,6 +129,7 @@ describe('pnpm 12.5 settings', () => {
       await writePackageJson({ pnpm: { saveExact: true } })
       await writeNpmrc('node-linker=isolated')
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('incompatible')
@@ -162,6 +168,7 @@ describe('pnpm 12.5 settings', () => {
       })
       await writeWorkspaceYaml('concurrencyGroups:\n  cargo: 1\n')
       await migratePnpmSettings({ cwd: testDir, strategy })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         concurrencyGroups: expected,
       })
@@ -184,6 +191,7 @@ describe('pnpm 12.5 settings', () => {
         pnpm: { ...retained, saveExact: true },
       })
       const result = await migratePnpmSettings({ cwd: testDir, strategy })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
       })
@@ -204,6 +212,7 @@ describe('pnpm 12.5 settings', () => {
       cwd: testDir,
       targetVersion: '12.5.1',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -219,6 +228,7 @@ describe('pnpm 12.5 settings', () => {
     for (const targetVersion of ['11.27.1', '12.4.2', '12.5.1']) {
       await writePackageJson({ pnpm: { supportedArchitectures } })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         supportedArchitectures,
       })
@@ -254,6 +264,7 @@ describe('pnpm 12.5 settings', () => {
       await writePackageJson({})
       await writeNpmrc('trust-policy-exclude-prune=true\nnode-linker=isolated')
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: 'isolated',
         ...expected,

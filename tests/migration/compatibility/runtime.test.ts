@@ -51,6 +51,7 @@ describe('migratePnpmSettings/runtime migration', () => {
           cwd: testDir,
           compatibility,
         })
+
         await expect(readWorkspaceFile('.npmrc')).resolves.toBe(npmrc)
         expect(
           JSON.parse(await readWorkspaceFile('package.json')),
@@ -64,6 +65,7 @@ describe('migratePnpmSettings/runtime migration', () => {
         await writeWorkspaceYaml(workspace)
         await writePackageJson({ pnpm: { saveExact: true } })
         const manifest = await readWorkspaceFile('package.json')
+
         await expect(
           migratePnpmSettings({ cwd: testDir, compatibility }),
         ).rejects.toThrow('executionEnv')
@@ -136,6 +138,7 @@ describe('migratePnpmSettings/runtime migration', () => {
       })
 
       const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
       expect(packageJson.devEngines.runtime).toStrictEqual({
         name: 'node',
         version: runtimeVersion,

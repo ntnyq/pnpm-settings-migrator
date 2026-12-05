@@ -38,6 +38,7 @@ describe('pnpm 12.23 workspace fields', () => {
     await writeNpmrc(
       `access=${access}\nwarn-unused-overrides=${warnUnusedOverrides}\n`,
     )
+
     expect(
       (await migratePnpmSettings({ cwd: testDir })).warnings,
     ).toStrictEqual([])
@@ -67,6 +68,7 @@ describe('pnpm 12.23 workspace fields', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -83,6 +85,7 @@ describe('pnpm 12.23 workspace fields', () => {
       versioning: { ignore: ['internal'] },
     }
     await writePackageJson({ pnpm })
+
     expect(
       (
         await migratePnpmSettings({
@@ -117,6 +120,7 @@ describe('pnpm 12.23 workspace fields', () => {
     { noProxy: false },
   ])('accepts supported values %j', async pnpm => {
     await writePackageJson({ pnpm })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
@@ -160,6 +164,7 @@ describe('pnpm 12.23 workspace fields', () => {
   ])('retains invalid or refused source values %j', async pnpm => {
     await writePackageJson({ pnpm: { ...pnpm, saveExact: true } })
     const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     expect(result.warnings.join()).toContain(Object.keys(pnpm)[0])
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -232,6 +237,7 @@ describe('pnpm 12.23 workspace fields', () => {
       const workspace = stringify({ nodeLinker })
       await writeWorkspaceYaml(workspace)
       await writeNpmrc('save-exact=true\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: version }),
       ).rejects.toThrow('nodeLinker')
@@ -261,6 +267,7 @@ describe('pnpm 12.23 workspace fields', () => {
       await writeWorkspaceYaml(stringify({ nodeLinker: existingLinker }))
       await writePackageJson({ pnpm: retainedLinker })
       await migratePnpmSettings({ cwd: testDir, strategy, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: expected,
       })
@@ -300,6 +307,7 @@ describe('pnpm 12.23 workspace fields', () => {
       await writeWorkspaceYaml(stringify({ nodeLinker: existing }))
       await writePackageJson({ pnpm: incomingPatterns })
       await migratePnpmSettings({ cwd: testDir, strategy, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: { type: 'isolated', hoist },
       })
@@ -339,7 +347,9 @@ describe('pnpm 12.23 workspace fields', () => {
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: { type: 'isolated', hoist },
       })
+
       const manifest = JSON.parse(await readWorkspaceFile('package.json'))
+
       expect(manifest.pnpm?.nodeLinker).toStrictEqual(retained)
 
       const repeated = await migratePnpmSettings({
@@ -347,6 +357,7 @@ describe('pnpm 12.23 workspace fields', () => {
         strategy,
         targetVersion,
       })
+
       expect(repeated.changedFiles).toStrictEqual([])
     },
   )

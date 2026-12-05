@@ -46,6 +46,7 @@ describe('pnpm 12.10 settings', () => {
         pnpm: settings,
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
       expect(
@@ -71,6 +72,7 @@ describe('pnpm 12.10 settings', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -100,6 +102,7 @@ describe('pnpm 12.10 settings', () => {
         'node-linker=loaded\nfail-if-no-match=true\nlockfile=true\nregistry=https://registry.npmjs.org/\n',
       )
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       await expect(readWorkspaceFile('.npmrc')).resolves.toBe(
         `${retained}registry=https://registry.npmjs.org/\n`,
@@ -131,6 +134,7 @@ describe('pnpm 12.10 settings', () => {
       cwd: testDir,
       targetVersion: '12.10.0',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -159,6 +163,7 @@ describe('pnpm 12.10 settings', () => {
       cwd: testDir,
       targetVersion: '12.10.0',
     })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(valid)
     expect(
@@ -169,6 +174,7 @@ describe('pnpm 12.10 settings', () => {
   it('keeps v11 failIfNoMatch while retaining unsupported new value shapes', async () => {
     await writePackageJson({ pnpm: settings })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.5' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       failIfNoMatch: true,
     })
@@ -185,6 +191,7 @@ describe('pnpm 12.10 settings', () => {
     await writePackageJson({ packageManager: 'pnpm@12.10.0' })
     await writeWorkspaceYaml(original)
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.changedFiles).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
       original,
@@ -209,6 +216,7 @@ describe('pnpm 12.10 settings', () => {
       await writePackageJson({ pnpm: { saveExact: true } })
       await writeNpmrc('node-linker=isolated')
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('incompatible')
@@ -243,6 +251,7 @@ describe('pnpm 12.10 settings', () => {
         targetVersion: '12.10.0',
         strategy,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,

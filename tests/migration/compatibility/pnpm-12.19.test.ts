@@ -46,6 +46,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
     },
   ])('infers an exact target and preserves the pin %j', async declaration => {
     await writePackageJson({ ...declaration, pnpm: settings })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir })).warnings,
     ).toStrictEqual([])
@@ -63,6 +64,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
         cwd: testDir,
         targetVersion: version,
       })
+
       expect(result.warnings.join()).toContain('lockfile')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -84,6 +86,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -114,6 +117,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
       await writePackageJson({ packageManager: `pnpm@${pin}` })
       await writeNpmrc(`save-exact=true\n${npmrc}`)
       await migratePnpmSettings({ cwd: testDir, targetVersion: version })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
         ...expected,
@@ -134,6 +138,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
     { lockfile: {} },
   ])('preserves explicit valid values %j', async pnpm => {
     await writePackageJson({ pnpm })
+
     expect(
       (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
     ).toStrictEqual([])
@@ -159,6 +164,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
     'retains the complete invalid setting %j',
     async pnpm => {
       await writePackageJson({ pnpm: { ...pnpm, saveExact: true } })
+
       expect(
         (
           await migratePnpmSettings({ cwd: testDir, targetVersion })
@@ -182,6 +188,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
       const yaml = stringify(pnpm)
       await writeWorkspaceYaml(yaml)
       await writeNpmrc('save-exact=true\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: version }),
       ).rejects.toThrow(/lockfile|projectScopedOptionalPeers/u)
@@ -199,6 +206,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
     await writeWorkspaceFile('packages/app/package.json', '{"name":"app"}')
     await writeWorkspaceFile('packages/app/.npmrc', `save-exact=true\n${npmrc}`)
     await migratePnpmSettings({ cwd: testDir, targetVersion })
+
     await expect(readWorkspaceFile('packages/app/.npmrc')).resolves.toBe(npmrc)
     expect((await readWorkspaceYaml()).packageConfigs).toStrictEqual({
       app: { saveExact: true },
@@ -222,6 +230,7 @@ describe('pnpm 12.19 optional peers and lockfile formats', () => {
       await writeWorkspaceYaml(stringify(existing))
       await writePackageJson({ pnpm: incoming })
       await migratePnpmSettings({ cwd: testDir, targetVersion, strategy })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,

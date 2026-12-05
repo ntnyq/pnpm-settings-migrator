@@ -41,7 +41,9 @@ describe('migratePnpmSettings/YAML preservation', () => {
 
         await expect(readWorkspaceYaml()).resolves.toStrictEqual(before)
         expect(result.settingsChanges).toStrictEqual([])
+
         const repeated = await migratePnpmSettings(options)
+
         expect(repeated.changedFiles).toStrictEqual([])
       },
     )
@@ -108,6 +110,7 @@ describe('migratePnpmSettings/YAML preservation', () => {
     await migratePnpmSettings({ cwd: testDir, sortKeys: true })
 
     const workspace = await readWorkspaceYaml()
+
     expect(Object.keys(workspace.catalog)).toStrictEqual(['alpha', 'zebra'])
     expect(workspace.catalog).toStrictEqual(workspace.overrides)
   })

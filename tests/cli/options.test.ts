@@ -7,12 +7,14 @@ describe('cli options', () => {
       ['node', 'cli', '--target-version', '12.4.0'],
       { run: false },
     )
+
     expect(parsed.options.targetVersion).toBe('12.4.0')
   })
 
   it('requires a value for --target-version', () => {
     const cli = createCli()
     cli.command('').action(() => {})
+
     expect(() => cli.parse(['node', 'cli', '--target-version'])).toThrow(
       'option `--target-version <version>` value is missing',
     )
@@ -46,6 +48,7 @@ describe('cli options', () => {
       const help = info.mock.calls
         .map(([message]) => String(message))
         .join('\n')
+
       expect(help).toContain('Options:')
       expect(help).toContain('Compatibility target (auto, v11, v12)')
       expect(help).not.toContain('Commands:')

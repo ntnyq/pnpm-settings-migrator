@@ -68,6 +68,7 @@ describe('pnpm 11.28.9 registry server type', () => {
         pnpm: { ...settings, saveExact: true },
       })
       await migratePnpmSettings({ cwd: testDir, compatibility: 'v11' })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -80,6 +81,7 @@ describe('pnpm 11.28.9 registry server type', () => {
     await writeWorkspaceYaml(original)
     await writePackageJson({ pnpm: { saveExact: true } })
     const manifest = await readWorkspaceFile('package.json')
+
     await expect(
       migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.8' }),
     ).rejects.toThrow('incompatible')
@@ -93,6 +95,7 @@ describe('pnpm 11.28.9 registry server type', () => {
     await writeWorkspaceYaml(stringify(settings))
     await writePackageJson({ pnpm: { saveExact: true } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.9' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       ...settings,
       saveExact: true,
@@ -107,6 +110,7 @@ describe('pnpm 11.28.9 registry server type', () => {
     const invalid = { registries: { 'https://registry.example/': declaration } }
     await writePackageJson({ pnpm: { ...invalid, saveExact: true } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.9' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
     })
@@ -129,6 +133,7 @@ describe('pnpm 11.28.9 registry server type', () => {
         targetVersion: '11.28.9',
         strategy,
       })
+
       expect(result.warnings.join()).toContain('registries')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         ...existing,
@@ -152,6 +157,7 @@ describe('pnpm 11.28.9 registry server type', () => {
       await writePackageJson({ pnpm: { saveExact: true } })
       await writeNpmrc('save-prefix=~\n')
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.9' }),
       ).rejects.toThrow('incompatible')
@@ -182,6 +188,7 @@ describe('pnpm 11.28.9 registry server type', () => {
     'migrates valid multi-registry maps without partial cleanup: %j',
     async registries => {
       await writePackageJson({ pnpm: { registries } })
+
       expect(
         (await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.9' }))
           .warnings,

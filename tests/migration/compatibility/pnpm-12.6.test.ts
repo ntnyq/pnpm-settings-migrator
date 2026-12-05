@@ -43,6 +43,7 @@ describe('pnpm 12.6 settings', () => {
         pnpm: settings,
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
       expect(
@@ -68,6 +69,7 @@ describe('pnpm 12.6 settings', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -104,6 +106,7 @@ describe('pnpm 12.6 settings', () => {
         'auto-dedupe=true\nsave-types=false\nprogress=false\nloglevel=warn\ntag-version-prefix=release-\nnode-linker=isolated\nregistry=https://registry.npmjs.org/',
       )
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         nodeLinker: 'isolated',
         ...expected,
@@ -124,6 +127,7 @@ describe('pnpm 12.6 settings', () => {
       },
     })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.27.1' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       progress: false,
       loglevel: 'warn',
@@ -138,6 +142,7 @@ describe('pnpm 12.6 settings', () => {
     async priority => {
       await writePackageJson({ pnpm: { tasks: { build: { priority } } } })
       await migratePnpmSettings({ cwd: testDir, targetVersion: '12.6.0' })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         tasks: { build: { priority } },
       })
@@ -161,6 +166,7 @@ describe('pnpm 12.6 settings', () => {
         cwd: testDir,
         targetVersion: '12.6.0',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -189,6 +195,7 @@ describe('pnpm 12.6 settings', () => {
       const original = stringify(workspace)
       await writeWorkspaceYaml(original)
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow(/incompatible|project-refused/u)
@@ -205,6 +212,7 @@ describe('pnpm 12.6 settings', () => {
     const original = stringify(settings)
     await writeWorkspaceYaml(original)
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.changedFiles).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
       original,
@@ -244,6 +252,7 @@ describe('pnpm 12.6 settings', () => {
       )
       await writeNpmrc('macos-backup.exclude-store-dir=true\nsave-types=true')
       const result = await migratePnpmSettings({ cwd: testDir, strategy })
+
       expect(result.warnings.join()).toContain('project-refused')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         ...expected,

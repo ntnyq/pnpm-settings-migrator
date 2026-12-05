@@ -64,6 +64,7 @@ describe('include filesystem compatibility', () => {
         cwd: testDir,
         target: resolvePnpmTarget({ compatibility: 'auto', targetVersion }),
       })
+
       expect(workspace.files[1]?.path).toBe('C:/workspace/policy.yaml')
     } finally {
       spy.mockRestore()
@@ -105,6 +106,7 @@ describe('include filesystem compatibility', () => {
           targetVersion,
           strategy,
         })
+
         expect(result.warnings).toStrictEqual([])
         expect(result.changedFiles).toContain(join(testDir, 'policy.yaml'))
         await expect(readWorkspaceFile('policy.yaml')).resolves.toContain(

@@ -38,6 +38,7 @@ describe('pnpm 12.9 registry concurrency', () => {
         pnpm: settings,
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
       expect(
@@ -64,6 +65,7 @@ describe('pnpm 12.9 registry concurrency', () => {
         cwd: testDir,
         compatibility: 'v12',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -77,6 +79,7 @@ describe('pnpm 12.9 registry concurrency', () => {
   it('uses an explicit supporting target over an older project pin', async () => {
     await writePackageJson({ packageManager: 'pnpm@12.8.2', pnpm: settings })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.9.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).packageManager,
@@ -97,6 +100,7 @@ describe('pnpm 12.9 registry concurrency', () => {
         cwd: testDir,
         targetVersion: '12.9.0',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -113,6 +117,7 @@ describe('pnpm 12.9 registry concurrency', () => {
     }
     await writePackageJson({ pnpm: { registries } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.9.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({ registries })
     expect(
       JSON.parse(await readWorkspaceFile('package.json')).pnpm,
@@ -140,6 +145,7 @@ describe('pnpm 12.9 registry concurrency', () => {
         cwd: testDir,
         targetVersion: '12.9.0',
       })
+
       expect(result.warnings.join()).toContain('registries')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -175,6 +181,7 @@ describe('pnpm 12.9 registry concurrency', () => {
         cwd: testDir,
         targetVersion: '12.9.0',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -194,6 +201,7 @@ describe('pnpm 12.9 registry concurrency', () => {
     }
     await writePackageJson({ pnpm: { ...invalid, saveExact: true } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.9.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
     })
@@ -232,6 +240,7 @@ describe('pnpm 12.9 registry concurrency', () => {
         cwd: testDir,
         targetVersion: '12.9.0',
       })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(valid)
       expect(
@@ -245,6 +254,7 @@ describe('pnpm 12.9 registry concurrency', () => {
     await writePackageJson({ packageManager: 'pnpm@12.9.1' })
     await writeWorkspaceYaml(original)
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.changedFiles).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
       original,
@@ -267,6 +277,7 @@ describe('pnpm 12.9 registry concurrency', () => {
       await writePackageJson({ pnpm: { saveExact: true } })
       await writeNpmrc('node-linker=isolated')
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('incompatible')
@@ -300,6 +311,7 @@ describe('pnpm 12.9 registry concurrency', () => {
         targetVersion: '12.9.0',
         strategy,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         registries: {
           ...settings.registries,

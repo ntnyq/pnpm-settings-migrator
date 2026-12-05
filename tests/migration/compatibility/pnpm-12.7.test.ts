@@ -43,6 +43,7 @@ describe('pnpm 12.7 settings', () => {
         pnpm: settings,
       })
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
       expect(
@@ -66,6 +67,7 @@ describe('pnpm 12.7 settings', () => {
       cwd: testDir,
       compatibility: 'v12',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -91,6 +93,7 @@ describe('pnpm 12.7 settings', () => {
         'force-ignores-platform=true\npublish-wait-timeout=0\nreporter=silent\nsave-exact=true\nregistry=https://registry.npmjs.org/\n',
       )
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         ...expected,
         saveExact: true,
@@ -117,6 +120,7 @@ describe('pnpm 12.7 settings', () => {
       cwd: testDir,
       targetVersion: '12.7.0',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -135,6 +139,7 @@ describe('pnpm 12.7 settings', () => {
         cwd: testDir,
         targetVersion: '12.7.0',
       })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -155,6 +160,7 @@ describe('pnpm 12.7 settings', () => {
   ])('preserves accepted reporter %s', async reporter => {
     await writePackageJson({ pnpm: { reporter } })
     await migratePnpmSettings({ cwd: testDir, targetVersion: '12.7.0' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({ reporter })
   })
 
@@ -168,6 +174,7 @@ describe('pnpm 12.7 settings', () => {
       await writePackageJson({})
       await writeWorkspaceYaml(original)
       await writeNpmrc('save-exact=true')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('incompatible')
@@ -192,6 +199,7 @@ describe('pnpm 12.7 settings', () => {
         targetVersion: '12.7.0',
         strategy,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,

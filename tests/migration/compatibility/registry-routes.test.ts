@@ -145,6 +145,7 @@ describe('registry routing conflicts', () => {
         targetVersion,
         strategy,
       })
+
       expect(result.warnings.join()).toContain('registries')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -168,6 +169,7 @@ describe('registry routing conflicts', () => {
       await writePackageJson({ pnpm: { saveExact: true } })
       await writeNpmrc('save-prefix=~\n')
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion, strategy }),
       ).rejects.toThrow('incompatible')
@@ -194,6 +196,7 @@ describe('registry routing conflicts', () => {
       })
       await writeNpmrc('save-prefix=~\n')
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion, strategy }),
       ).rejects.toThrow('incompatible')
@@ -443,6 +446,7 @@ describe('registry routing conflicts', () => {
       await writeWorkspaceYaml(original)
       await writePackageJson({ pnpm: { registries: incomingScopes } })
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion, strategy: 'merge' }),
       ).rejects.toThrow('incompatible')
@@ -463,6 +467,7 @@ describe('registry routing conflicts', () => {
         targetVersion: '11.28.9',
         strategy,
       })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         registries: expected,
       })
@@ -487,6 +492,7 @@ describe('registry routing conflicts', () => {
         },
       })
       const manifest = await readWorkspaceFile('package.json')
+
       await expect(
         migratePnpmSettings({
           cwd: testDir,
@@ -511,6 +517,7 @@ describe('registry routing conflicts', () => {
         'https://same.example/path/': { scopes: ['@same'], prefix: 'two' },
       }
       await writePackageJson({ pnpm: { registries } })
+
       expect(
         (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
       ).toStrictEqual([])
@@ -532,6 +539,7 @@ describe('registry routing conflicts', () => {
       }
       await writePackageJson({ pnpm: { ...invalid, saveExact: true } })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
       })
@@ -551,6 +559,7 @@ describe('registry routing conflicts', () => {
         'https://fourth.example/': { prefix: null, scopes: [] },
       }
       await writePackageJson({ pnpm: { registries } })
+
       expect(
         (await migratePnpmSettings({ cwd: testDir, targetVersion })).warnings,
       ).toStrictEqual([])
@@ -563,6 +572,7 @@ describe('registry routing conflicts', () => {
     async ({ targetVersion, registries, expected, retained }) => {
       await writePackageJson({ pnpm: { registries, saveExact: true } })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,

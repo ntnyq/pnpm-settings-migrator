@@ -40,6 +40,7 @@ describe('pnpm 12.26 settings', () => {
     })
     await writeNpmrc(`${exclusionLine}save-exact=true\n`)
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       ...newSettings,
@@ -70,6 +71,7 @@ describe('pnpm 12.26 settings', () => {
       await writePackageJson({ packageManager, pnpm: newSettings })
       await writeNpmrc(`${exclusionLine}save-exact=true\n`)
       const result = await migratePnpmSettings({ cwd: testDir })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -115,6 +117,7 @@ describe('pnpm 12.26 settings', () => {
       cwd: testDir,
       targetVersion: '12.26.0',
     })
+
     expect(result.warnings.join()).toContain('incompatible')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,
@@ -149,6 +152,7 @@ describe('pnpm 12.26 settings', () => {
       const yaml = stringify(settings)
       await writeWorkspaceYaml(yaml)
       await writeNpmrc('save-exact=true\n')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion: version }),
       ).rejects.toThrow('pnpm-workspace.yaml is incompatible')
@@ -188,6 +192,7 @@ describe('pnpm 12.26 settings', () => {
         targetVersion: version,
         replaceDeprecated: true,
       })
+
       expect(result.warnings.length > 0).toBe(!supported)
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
@@ -228,6 +233,7 @@ describe('pnpm 12.26 settings', () => {
         targetVersion: '12.26.0',
         strategy,
       })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         sideEffectsCache: expected,
@@ -237,6 +243,7 @@ describe('pnpm 12.26 settings', () => {
       ).toStrictEqual(retained)
     },
   )
+
   const axes = { os: ['linux'], cpu: ['x64'] }
   const architectureCases = [
     {
@@ -266,6 +273,7 @@ describe('pnpm 12.26 settings', () => {
         targetVersion: '12.26.0',
         strategy,
       })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         supportedArchitectures: expected,
@@ -294,6 +302,7 @@ describe('pnpm 12.26 settings', () => {
         pnpm: { minimumReleaseAgeExclude: ['tool-?@1.0.0'], saveExact: true },
       })
       await migratePnpmSettings({ cwd: testDir, targetVersion: version })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(expected)
       expect(
         JSON.parse(await readWorkspaceFile('package.json')).pnpm,

@@ -57,6 +57,7 @@ describe('pnpm 11.28 patch validation', () => {
     await writePackageJson({ packageManager: 'pnpm@11.28.6' })
     await writeWorkspaceYaml(original)
     const result = await migratePnpmSettings({ cwd: testDir })
+
     expect(result.warnings).toStrictEqual([])
     expect(result.changedFiles).toStrictEqual([])
     await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
@@ -69,6 +70,7 @@ describe('pnpm 11.28 patch validation', () => {
     async ({ settings, targetVersion }) => {
       await writePackageJson({ pnpm: { ...settings, saveExact: true } })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings.join()).toContain('incompatible')
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         saveExact: true,
@@ -86,6 +88,7 @@ describe('pnpm 11.28 patch validation', () => {
       const original = stringify(settings)
       await writeWorkspaceYaml(original)
       await writeNpmrc('save-exact=true')
+
       await expect(
         migratePnpmSettings({ cwd: testDir, targetVersion }),
       ).rejects.toThrow('incompatible')
@@ -113,6 +116,7 @@ describe('pnpm 11.28 patch validation', () => {
     async ({ settings, targetVersion }) => {
       await writePackageJson({ pnpm: settings })
       const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       expect(result.warnings).toStrictEqual([])
       await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
     },
@@ -132,6 +136,7 @@ describe('pnpm 11.28 patch validation', () => {
       cwd: testDir,
       targetVersion: '11.28.5',
     })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
     expect(
@@ -151,6 +156,7 @@ describe('pnpm 11.28 patch validation', () => {
       cwd: testDir,
       targetVersion: '11.28.5',
     })
+
     expect(result.warnings).toStrictEqual([])
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
   })
@@ -161,6 +167,7 @@ describe('pnpm 11.28 patch validation', () => {
       'allow-unused-patches=false\nignored-optional-dependencies=fsevents\nrequired-scripts[]=build\nhttp-proxy=false\n',
     )
     await migratePnpmSettings({ cwd: testDir, targetVersion: '11.28.5' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       allowUnusedPatches: false,
       ignoredOptionalDependencies: ['fsevents'],
@@ -179,6 +186,7 @@ describe('pnpm 11.28 patch validation', () => {
       cwd: testDir,
       targetVersion: '11.28.4',
     })
+
     expect(result.warnings.join()).toContain('allowNonAppliedPatches')
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       saveExact: true,

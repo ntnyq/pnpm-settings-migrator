@@ -34,6 +34,7 @@ describe('migratePnpmSettings/Yarn resolutions', () => {
     await migratePnpmSettings({ cwd: testDir, yarnResolutions: false })
 
     const workspaceExists = await fsExists(`${testDir}/pnpm-workspace.yaml`)
+
     expect(workspaceExists).toBe(false)
   })
 
@@ -48,6 +49,7 @@ describe('migratePnpmSettings/Yarn resolutions', () => {
       yarnResolutions: true,
     })
     let updated = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(updated.resolutions).toBeUndefined()
 
     await writePackageJson({
@@ -61,6 +63,7 @@ describe('migratePnpmSettings/Yarn resolutions', () => {
       yarnResolutions: false,
     })
     updated = JSON.parse(await readWorkspaceFile('package.json'))
+
     expect(updated.resolutions).toStrictEqual({ bar: '2.0.0' })
   })
 
@@ -86,7 +89,9 @@ describe('migratePnpmSettings/Yarn resolutions', () => {
       await expect(readWorkspaceYaml()).resolves.toMatchObject({
         overrides: { foo: fooVersion },
       })
+
       const packageJson = JSON.parse(await readWorkspaceFile('package.json'))
+
       expect(Object.hasOwn(packageJson, 'resolutions')).toBe(keepsSource)
     },
   )

@@ -71,10 +71,13 @@ describe('target version migration behavior', () => {
         pnpm: { pipelines: { ci: ['test'] } },
       })
       await migratePnpmSettings({ cwd: testDir, targetVersion })
+
       await expect(readWorkspaceYaml()).resolves.toStrictEqual({
         pipelines: { ci: ['test'] },
       })
+
       const manifest = JSON.parse(await readWorkspaceFile('package.json'))
+
       expect(manifest.packageManager).toBe('pnpm@10.34.5')
       expect(manifest.pnpm).toBeUndefined()
     },
@@ -86,6 +89,7 @@ describe('target version migration behavior', () => {
       pnpm: { pipelineBase: 'main' },
     })
     await migratePnpmSettings({ cwd: testDir, compatibility: 'v12' })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       pipelineBase: 'main',
     })
@@ -99,6 +103,7 @@ describe('target version migration behavior', () => {
       cwd: testDir,
       targetVersion: '12.3.4',
     })
+
     await expect(readWorkspaceYaml()).resolves.toStrictEqual({
       nodeLinker: 'isolated',
     })
@@ -112,6 +117,7 @@ describe('target version migration behavior', () => {
     await writePackageJson({ pnpm: { pipelineBase: 'main' } })
     await writeNpmrc('node-linker=isolated')
     const original = await readWorkspaceFile('package.json')
+
     await expect(
       migratePnpmSettings({
         cwd: testDir,
