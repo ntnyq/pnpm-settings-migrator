@@ -286,6 +286,11 @@ export interface PnpmVersioningSettings extends VersioningSettings {
    * Include private packages in `pnpm change` (12.23+). Defaults to true.
    */
   includePrivatePackages?: boolean | null
+  /**
+   * Private packages treated as published by `pnpm version -r` (12.28+).
+   * Accepts workspace package names and `./`-prefixed directories.
+   */
+  publishedPrivatePackages?: string[]
 }
 
 /**

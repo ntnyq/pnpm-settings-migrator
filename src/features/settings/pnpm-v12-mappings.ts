@@ -3,6 +3,7 @@ import {
   PNPM_PYTHON_ARRAY_SETTINGS,
   PNPM_V12_18_MINIMUM_VERSION,
   PNPM_V12_23_MINIMUM_VERSION,
+  PNPM_V12_28_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { supportsMinimumVersion } from '../compatibility/version'
@@ -30,13 +31,17 @@ function hasNullVersioningCollection(value: Record<string, unknown>): boolean {
 }
 
 /**
- * Check the whole versioning object when migrating the 12.23 option.
+ * Check the whole versioning object when migrating a version-gated field.
  *
- * @param value - Untrusted section containing includePrivatePackages
+ * @param value - Untrusted versioning section
+ * @param version - Confirmed target release, if available
  *
  * @returns Whether a field would be rejected or ignored by the reader
  */
-function hasInvalidVersioningFields(value: Record<string, unknown>): boolean {
+function hasInvalidVersioningFields(
+  value: Record<string, unknown>,
+  version: ResolvedPnpmTarget['version'],
+): boolean {
   const stringArray = (entry: unknown): boolean =>
     isArray(entry) && entry.every(isString)
   const optionalEnum = (entry: unknown, variants: string[]): boolean =>
@@ -46,9 +51,15 @@ function hasInvalidVersioningFields(value: Record<string, unknown>): boolean {
     switch (key) {
       case 'includePrivatePackages':
         return (
-          entry !== null &&
-          !isBoolean(entry) &&
-          !(isString(entry) && entry.includes('${'))
+          !supportsMinimumVersion(version, PNPM_V12_23_MINIMUM_VERSION) ||
+          (entry !== null &&
+            !isBoolean(entry) &&
+            !(isString(entry) && entry.includes('${')))
+        )
+      case 'publishedPrivatePackages':
+        return (
+          !supportsMinimumVersion(version, PNPM_V12_28_MINIMUM_VERSION) ||
+          !stringArray(entry)
         )
       case 'ignore':
         return !stringArray(entry)
@@ -108,11 +119,12 @@ export function hasInvalidV12MappingEntries(
     return false
   }
   const { version } = target
-  if (key === 'versioning' && Object.hasOwn(value, 'includePrivatePackages')) {
-    return (
-      !supportsMinimumVersion(version, PNPM_V12_23_MINIMUM_VERSION) ||
-      hasInvalidVersioningFields(value)
-    )
+  if (
+    key === 'versioning' &&
+    (Object.hasOwn(value, 'includePrivatePackages') ||
+      Object.hasOwn(value, 'publishedPrivatePackages'))
+  ) {
+    return hasInvalidVersioningFields(value, version)
   }
   if (target.compatibility !== 'v12') {
     return false

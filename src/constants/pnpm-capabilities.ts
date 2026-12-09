@@ -198,6 +198,12 @@ export const PNPM_V12_26_MINIMUM_VERSION = [12, 26, 0] as const
 export const PNPM_V12_27_MINIMUM_VERSION = [12, 27, 0] as const
 
 /**
+ * Release recognizing published private packages in the versioning section.
+ */
+// eslint-disable-next-line no-magic-numbers -- Exact release components are capability data.
+export const PNPM_V12_28_MINIMUM_VERSION = [12, 28, 0] as const
+
+/**
  * Non-optional Python arrays that no longer deserialize null from pnpm 12.18.
  */
 export const PNPM_PYTHON_ARRAY_SETTINGS: readonly string[] = [
