@@ -66,11 +66,20 @@ unconfirmed targets keep the conservative base schema. Defaults are not inserted
 - [12.26](v12/12.26.md)
 - [12.27](v12/12.27.md)
 - [12.28](v12/12.28.md)
+- [12.29](v12/12.29.md)
 
 ## Historical compatibility verification
 
 The current migration targets are v11 and v12. The pnpm 10 notes record
 previous behavior for [10.26](v10/10.26.md) and [10.34](v10/10.34.md).
+
+The [December 11 audit](../research/pnpm-settings-bump-2026-12-11.md) reviews
+11.29.0 → 11.29.1 and 12.28.0 → 12.29.0. npm `latest` and the highest
+stable release were 12.29.0, and the development pin moved from 12.28.0 to
+12.29.0. The native harness passed locally on **11.29.0, 11.29.1, 12.28.0,
+and 12.29.0**. Standalone native checks compared the 10.34.9 and 10.34.10
+user-agent behavior. This audit ran four of the 58 compatibility matrix
+entries locally.
 
 The [December 9 audit](../research/pnpm-settings-bump-2026-12-09.md) reviews
 12.27.0 → 12.28.0. npm `latest` and the highest stable release both point to

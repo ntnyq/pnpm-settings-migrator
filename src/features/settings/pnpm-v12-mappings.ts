@@ -4,6 +4,7 @@ import {
   PNPM_V12_18_MINIMUM_VERSION,
   PNPM_V12_23_MINIMUM_VERSION,
   PNPM_V12_28_MINIMUM_VERSION,
+  PNPM_V12_29_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { supportsMinimumVersion } from '../compatibility/version'
@@ -113,7 +114,10 @@ export function hasInvalidV12MappingEntries(
   target: ResolvedPnpmTarget,
 ): boolean {
   if (key === 'ghReleaseTools') {
-    return hasInvalidReleaseToolDeclarations(value)
+    return hasInvalidReleaseToolDeclarations(
+      value,
+      supportsMinimumVersion(target.version, PNPM_V12_29_MINIMUM_VERSION),
+    )
   }
   if (!isPlainObject(value)) {
     return false

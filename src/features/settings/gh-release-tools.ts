@@ -10,15 +10,21 @@ const REPOSITORY_NAME = /^[\w-][\w.-]*\/[\w-][\w.-]*$/u
  *
  * @param field - A release tool entry or platform override key
  * @param value - Untrusted field value
+ * @param supportsZstd - Whether the target accepts Zstandard archives
  * @returns Whether the resolver supports this field and value
  */
-function isReleaseAssetField(field: string, value: unknown): boolean {
+function isReleaseAssetField(
+  field: string,
+  value: unknown,
+  supportsZstd: boolean,
+): boolean {
   switch (field) {
     case 'asset':
       return value === null || isString(value)
     case 'format':
       return (
         value === null ||
+        (supportsZstd && value === 'tar.zst') ||
         (isString(value) &&
           ['tar.gz', 'tgz', 'tar.xz', 'txz', 'zip', 'raw', 'gz'].includes(
             value,
@@ -57,9 +63,10 @@ function isReleaseAssetField(field: string, value: unknown): boolean {
  * Check the platform selectors and asset fields of one override.
  *
  * @param value - Untrusted override entry
+ * @param supportsZstd - Whether the target accepts Zstandard archives
  * @returns Whether pnpm can read the platform override
  */
-function isReleaseToolOverride(value: unknown): boolean {
+function isReleaseToolOverride(value: unknown, supportsZstd: boolean): boolean {
   return (
     isPlainObject(value) &&
     Object.entries(value).every(([field, entry]) => {
@@ -74,7 +81,7 @@ function isReleaseToolOverride(value: unknown): boolean {
       if (field === 'goarch') {
         return entry === null || entry === 'amd64' || entry === 'arm64'
       }
-      return isReleaseAssetField(field, entry)
+      return isReleaseAssetField(field, entry, supportsZstd)
     })
   )
 }
@@ -83,9 +90,13 @@ function isReleaseToolOverride(value: unknown): boolean {
  * Check one repository's declarations without changing template strings or keys.
  *
  * @param value - Untrusted repository entry
+ * @param supportsZstd - Whether the target accepts Zstandard archives
  * @returns Whether pnpm can consume all entry fields
  */
-function isReleaseToolDeclaration(value: unknown): boolean {
+function isReleaseToolDeclaration(
+  value: unknown,
+  supportsZstd: boolean,
+): boolean {
   return (
     isPlainObject(value) &&
     Object.entries(value).every(([field, entry]) => {
@@ -98,10 +109,13 @@ function isReleaseToolDeclaration(value: unknown): boolean {
       if (field === 'overrides') {
         return (
           entry === null ||
-          (isArray(entry) && entry.every(isReleaseToolOverride))
+          (isArray(entry) &&
+            entry.every(override =>
+              isReleaseToolOverride(override, supportsZstd),
+            ))
         )
       }
-      return isReleaseAssetField(field, entry)
+      return isReleaseAssetField(field, entry, supportsZstd)
     })
   )
 }
@@ -110,15 +124,20 @@ function isReleaseToolDeclaration(value: unknown): boolean {
  * Reject a complete release tool map when any repository or nested field is invalid.
  *
  * @param value - Incoming or existing ghReleaseTools configuration
+ * @param supportsZstd - Whether the target accepts Zstandard archives
  * @returns Whether the map must remain in its source
  */
-export function hasInvalidReleaseToolDeclarations(value: unknown): boolean {
+export function hasInvalidReleaseToolDeclarations(
+  value: unknown,
+  supportsZstd: boolean,
+): boolean {
   return (
     value !== null &&
     (!isPlainObject(value) ||
       Object.entries(value).some(
         ([repository, entry]) =>
-          !REPOSITORY_NAME.test(repository) || !isReleaseToolDeclaration(entry),
+          !REPOSITORY_NAME.test(repository) ||
+          !isReleaseToolDeclaration(entry, supportsZstd),
       ))
   )
 }
