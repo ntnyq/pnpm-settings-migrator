@@ -160,8 +160,18 @@ export interface PnpmReleaseToolAsset {
   asset?: string | null
   /**
    * Archive format or raw executable. Defaults to detection from the asset name.
+   * The tar.zst format requires pnpm 12.29 or newer with a native executable.
    */
-  format?: 'tar.gz' | 'tgz' | 'tar.xz' | 'txz' | 'zip' | 'raw' | 'gz' | null
+  format?:
+    | 'tar.gz'
+    | 'tgz'
+    | 'tar.xz'
+    | 'txz'
+    | 'tar.zst'
+    | 'zip'
+    | 'raw'
+    | 'gz'
+    | null
   /**
    * Append the declared archive extension when the asset name lacks one.
    */
