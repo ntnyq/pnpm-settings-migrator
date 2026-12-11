@@ -1,14 +1,14 @@
 ---
 name: bump-pnpm
-description: Update pnpm settings migration compatibility in pnpm-settings-migrator. Fetch the latest pnpm releases, compare implemented and verified support, update fields, value shapes, migration rules, types, tests, and documentation, and report the changes. Use for bump-pnpm requests or updates to the migrator's pnpm version support.
+description: Audit or update pnpm compatibility in pnpm-settings-migrator. For a full bump, upgrade all dependencies first, verify migration support, merge the PR, and release the next minor version of the migrator locally.
 ---
 
 # Bump pnpm
 
-Complete a full pnpm compatibility bump for pnpm-settings-migrator through PR
-merge. For local-only requests, finish after verification and reporting. For
-audit-only requests, report differences and recommendations. Fetch fresh
-evidence on every run. Use upstream evidence to determine current versions.
+For a full bump, release the migrator only after GitHub confirms the bump PR
+has merged. For local-only requests, finish after verification and reporting.
+For audit-only requests, report differences and recommendations without
+modifying files. Fetch fresh upstream evidence on every run.
 
 ## Establish the repository and baseline
 
@@ -62,8 +62,15 @@ release and inspect new releases within existing supported majors. The
 development toolchain follows `latest` by default. Report prereleases as relevant,
 but target them only when requested.
 
-For a full bump, create `feat/pnpm-<version>` from the PR base (normally `main`)
-once the compatibility target is confirmed. Use the target's `<major>.<minor>`
+For scheduled checks, resume this task's unfinished bump from its last
+confirmed step, including a pending release for an already merged PR.
+For a new bump, compare the remote base's pin and per-major audit records
+with the confirmed stable releases. If both are current, finish the check
+without changing files, opening a PR or releasing.
+
+For a full bump, first look for an existing branch or PR for the target.
+Otherwise create `feat/pnpm-<version>` from the remote PR base (normally
+`origin/main`) once the target is confirmed. Use the target's `<major>.<minor>`
 for a minor-line update and the exact version for a patch-only or prerelease
 update. For example, a bump through `12.27.0` uses `feat/pnpm-12.27`. Keep
 unrelated work out of the bump branch and commit.
@@ -90,6 +97,30 @@ settings migration, or unconfirmed. Keep source links. If networking fails or
 release information conflicts, continue independent local checks and report
 what remains unconfirmed. Do not claim cached versions are freshly verified or
 upgrade blindly from them.
+
+## Upgrade all dependencies before updating pnpm
+
+Before changing `packageManager` or migration code, use the currently pinned
+pnpm to upgrade all runtime, development, optional and peer dependencies to
+their latest stable releases, including major upgrades. Check explicit version
+overrides in `pnpm-workspace.yaml` separately and update them as well.
+
+```sh
+pnpm update --latest --peer
+pnpm outdated
+```
+
+Review the manifest, overrides and lockfile. Resolve remaining outdated
+packages, breaking changes and Node or CI incompatibilities before proceeding.
+If an upgrade remains blocked, report the package and reason. Include the
+dependency changes in the bump PR. Resolve `@pnpm/types` independently of the
+pnpm version.
+
+Then check Node and CI requirements for pnpm. If `latest` exceeds the pin,
+update `packageManager` and run `pnpm install` with the new version. Inspect
+the lockfile diff and verify `pnpm --version` matches the declared version.
+Never downgrade the pin or change how the migrator handles user project pins
+as a side effect of a toolchain update.
 
 ## Implement the corresponding changes
 
@@ -126,14 +157,6 @@ Preserve these migration constraints:
 - Follow target-version precedence when old and new keys coexist. Preserve
   `discard`, `merge`, and `overwrite` semantics. Do not materialize upstream
   default changes as explicit user configuration.
-
-If `latest` exceeds the toolchain pin, check Node and CI requirements before
-updating the pin. Do not downgrade a newer existing pin. Update only dependencies
-needed for the implementation, such as `@pnpm/types`; their version numbers do
-not represent pnpm versions. Regenerate the lockfile with the declared pnpm when
-needed and inspect its diff. Avoid unrelated bulk dependency upgrades.
-Maintaining this repository's development pin is separate from changing whether
-the migrator rewrites user project pins: preserve the migrator's existing contract.
 
 Add capability rules only when fields or behavior change. If upstream introduces
 no relevant differences, update necessary verification records and documentation.
@@ -225,6 +248,32 @@ Apply these steps to a full bump with changes to commit.
    in recent bumps. Confirm GitHub reports the PR as merged. If review or merge
    is blocked after available recovery steps, report the PR link and the blocker.
 
+## Release the next minor version locally
+
+Only release a full bump after verifying the remote PR is merged into
+`main`. Record the merge commit and derive the next minor of
+`pnpm-settings-migrator` from `package.json#version` at that commit, even for
+a pnpm patch update. For example, `0.27.3` becomes `0.28.0`.
+
+1. Fetch the remote base and tags. Check whether a published version already
+   includes the merge. If so, report it and stop. If the release commit, tag
+   or workflow run already exists, verify it belongs to this merge and resume
+   only the remaining steps. Never increment twice or overwrite a tag.
+2. Use a clean local `main` tracking `origin/main`. Fast-forward only and
+   verify HEAD matches the remote and contains the merge commit. Inspect any
+   intervening commits. If the checkout has local changes, unpushed commits
+   or local-only tags, use a fresh local clone of the same remote to preserve
+   the user's work. The installed `bumpp` pushes all local tags.
+3. Run `pnpm install --frozen-lockfile` and `pnpm run release` in an interactive
+   terminal. Let `release:check` pass. In `bumpp`, use the arrow keys to select
+   **minor** explicitly. Confirm only when the preview shows the expected
+   version, release commit, `v<version>` tag and push. The current `run-s`
+   script does not forward release flags to `bumpp`.
+4. Verify the release commit and tag on GitHub. Follow the tag-triggered
+   [Release workflow](../../../.github/workflows/release.yml) to completion
+   and verify the exact published version on npm. Leave publication to CI.
+   If a step fails, report the last confirmed state and the blocker.
+
 ## Report the outcome
 
 Report in the user's language:
@@ -237,11 +286,9 @@ Report in the user's language:
    input/output example when useful.
 4. Links to changed files and the audit report, successful checks, and failed
    or unverified checks with reasons.
+5. Dependency upgrades and, for a merged PR, the PR link, migrator version
+   change, tag, Release workflow link and npm publication status.
 
 If there are no functional differences, state that no new migration rules are
-needed and identify the versions and evidence examined. When there are no
-changes to commit, report the outcome without opening an empty PR.
-
-For a merged PR, include its link and tell the user they can release the
-migrator. The bump workflow ends with that handoff. Release and publication
-are separate requests.
+needed and identify the versions and evidence examined. Skip PR creation and
+release when a new bump produces no changes.

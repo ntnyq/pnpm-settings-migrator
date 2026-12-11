@@ -1,4 +1,4 @@
 interface:
   display_name: 'Bump pnpm'
-  short_description: 'Update pnpm migration support and report verified changes'
-  default_prompt: 'Use $bump-pnpm to fetch the latest pnpm releases, compare implemented and verified repository support, make and verify compatibility updates, maintain minor-version field differences under docs/versions/, and report the changes.'
+  short_description: 'Update pnpm support and publish a minor release'
+  default_prompt: 'Use $bump-pnpm to check for new pnpm releases, upgrade all dependencies before updating pnpm, verify and document migration support, merge the PR, then run the local release script for the next minor version of pnpm-settings-migrator and verify publication.'
