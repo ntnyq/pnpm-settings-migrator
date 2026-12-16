@@ -52,7 +52,7 @@ const incompatiblePinCases = [
   '12.14.0',
   '12.15.0-rc.1',
   '^12.15.0',
-  '13.0.0',
+  '12',
   undefined,
 ].map(version => ({ version, packageManager: version && `pnpm@${version}` }))
 
@@ -855,7 +855,7 @@ describe('include ownership migration', () => {
     },
   )
 
-  it.each(['12.14.0', '12.15.0-rc.1', '^12.15.0', '13.0.0'])(
+  it.each(['12.14.0', '12.15.0-rc.1', '^12.15.0', '12'])(
     'retains incoming declarations for unconfirmed or preceding pin %s',
     async version => {
       const include = { './missing.yaml': ['saveExact'] }

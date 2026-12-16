@@ -29,7 +29,7 @@ export interface Options {
   /**
    * pnpm compatibility target.
    * - `auto`: detect from package manager declarations (fallback to `v11`).
-   *   Detected majors below 11 require an explicit supported target.
+   *   Detected majors other than 11 and 12 require an explicit supported target.
    * - `v11`: normalize to v11-compatible settings
    * - `v12`: normalize to v12 settings, using the detected minor capabilities
    *
@@ -39,7 +39,7 @@ export interface Options {
 
   /**
    * Exact target pnpm version, overriding package manager declarations.
-   * The major must be 11 or later and agree with any explicit compatibility.
+   * The major must be 11 or 12 and agree with any explicit compatibility.
    * Supply a full version. Prereleases use the base major schema.
    */
   targetVersion?: string

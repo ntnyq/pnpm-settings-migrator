@@ -179,17 +179,23 @@ describe('cli output', () => {
 
   it.each([
     { args: [], error: 'Detected pnpm 10' },
+    { args: [], pin: '13.0.0-alpha.0', error: 'Detected pnpm 13' },
+    {
+      args: ['--target-version', '13.0.0'],
+      pin: '12.29.0',
+      error: 'Unsupported targetVersion: 13.0.0',
+    },
     { args: ['--compatibility', 'v10'], error: 'Invalid compatibility: v10' },
     {
       args: ['--target-version', '10.34.9'],
       error: 'Unsupported targetVersion: 10.34.9',
     },
   ])(
-    'rejects a pnpm 10 target through the CLI with $args',
-    async ({ args, error }) => {
+    'rejects an unsupported CLI target with $error',
+    async ({ args, error, pin = '10.34.9' }) => {
       await writePackageJson({
-        packageManager: 'pnpm@10.34.9',
-        pnpm: { saveExact: true },
+        packageManager: `pnpm@${pin}`,
+        pnpm: { auditLevel: 'high' },
       })
       const manifest = await readWorkspaceFile('package.json')
 

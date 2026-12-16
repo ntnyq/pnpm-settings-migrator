@@ -1,7 +1,6 @@
 import { isArray } from '@ntnyq/utils'
 import {
-  PNPM_V12_MAJOR,
-  PNPM_V11_MAJOR,
+  PNPM_COMPATIBILITY_BY_MAJOR,
   PNPM_V11_SETTINGS,
   PNPM_V12_SETTINGS,
   PNPM_SETTINGS_CAPABILITIES,
@@ -58,7 +57,7 @@ function normalizePackageManagers(
  *
  * @returns Resolved concrete compatibility target
  *
- * @throws {TypeError} When automatic detection selects an unsupported older major
+ * @throws {TypeError} When automatic detection selects an unsupported major
  */
 export function resolveCompatibilityTarget(
   compatibility: CompatibilityTarget,
@@ -81,13 +80,18 @@ export function resolveCompatibilityTarget(
       ? Math.max(...devPackageManagerMajors)
       : undefined)
 
-  if (major !== undefined && major < PNPM_V11_MAJOR) {
+  if (major === undefined) {
+    return 'v11'
+  }
+
+  const target = PNPM_COMPATIBILITY_BY_MAJOR.get(major)
+  if (!target) {
     throw new TypeError(
-      `Detected pnpm ${major}, but migration targets require pnpm 11 or later. Select compatibility v11 or v12 explicitly to migrate for an upgrade.`,
+      `Detected pnpm ${major}. Only pnpm 11 and 12 are supported. To target either version, set compatibility to v11 or v12 explicitly.`,
     )
   }
 
-  return major !== undefined && major >= PNPM_V12_MAJOR ? 'v12' : 'v11'
+  return target
 }
 
 /**
@@ -139,7 +143,8 @@ export function resolvePnpmTarget(
   )
   const declaredVersion = explicitVersion ?? resolveDeclaredVersion(options)
   const version =
-    declaredVersion?.major === Number(compatibility.slice(1))
+    declaredVersion &&
+    PNPM_COMPATIBILITY_BY_MAJOR.get(declaredVersion.major) === compatibility
       ? declaredVersion
       : undefined
   const baseSettings = {

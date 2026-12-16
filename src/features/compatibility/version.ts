@@ -1,5 +1,5 @@
 import { isString } from '@ntnyq/utils'
-import { PNPM_V11_MAJOR } from '../../constants'
+import { PNPM_COMPATIBILITY_BY_MAJOR } from '../../constants'
 import type { CompatibilityTarget, PnpmVersion } from '../../types'
 
 /**
@@ -56,15 +56,13 @@ export function validateTargetVersion(
       `Invalid targetVersion: ${value}. Expected an exact pnpm version such as 12.4.0.`,
     )
   }
-  if (version.major < PNPM_V11_MAJOR) {
+  const target = PNPM_COMPATIBILITY_BY_MAJOR.get(version.major)
+  if (!target) {
     throw new TypeError(
-      `Unsupported targetVersion: ${value}. Expected pnpm 11 or later.`,
+      `Unsupported targetVersion: ${value}. Expected pnpm 11 or 12.`,
     )
   }
-  if (
-    compatibility !== 'auto' &&
-    version.major !== Number(compatibility.slice(1))
-  ) {
+  if (compatibility !== 'auto' && target !== compatibility) {
     throw new TypeError(
       `targetVersion ${value} conflicts with compatibility ${compatibility}.`,
     )

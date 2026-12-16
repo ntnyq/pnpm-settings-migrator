@@ -15,8 +15,9 @@ Run in your workspace root:
 pnpm dlx pnpm-settings-migrator
 ```
 
-The migrator targets pnpm 11 and 12. To migrate a project pinned to pnpm 10
-for an upgrade, select `--compatibility v11` or `--compatibility v12` and
+The migrator targets pnpm 11 and 12. If it detects a different major, including
+pnpm 13 prereleases, it stops before writing any files. To migrate a project
+to pnpm 11 or 12, select `--compatibility v11` or `--compatibility v12` and
 update the project's pnpm pin separately.
 
 <details>
@@ -115,9 +116,9 @@ dependency wins when two selectors are equally specific.
 Compatibility major for migrated settings:
 
 - `auto`: infer from `targetVersion`, `packageManager`, or
-  `devEngines.packageManager`. Use the v12 schema for pnpm 12 or later and
-  the v11 schema for pnpm 11 or when no major can be detected. A detected
-  major below 11 stops migration before any files are written.
+  `devEngines.packageManager`. Use the matching schema for pnpm 11 or 12.
+  If no major can be detected, use v11. Any other detected major stops
+  migration before any files are written.
 - `v11`: normalize legacy settings to the v11 schema.
 - `v12`: use the v12 schema and enable fields according to the confirmed target version.
 
@@ -140,7 +141,7 @@ legacy files and `pnpm-workspace.yaml`.
 - **Type**: `string` (an exact version such as `'12.4.0'`)
 - **Default**: inferred from the project when possible
 
-Supply an exact pnpm version with major 11 or later. The project's package
+Supply an exact pnpm 11 or 12 version. The project's package
 manager pin stays in place. Resolution order is explicit `targetVersion`, then
 `packageManager`, then `devEngines.packageManager`. An explicit `compatibility`
 major must agree with `targetVersion`. Conflicts fail before any files are

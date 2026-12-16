@@ -73,7 +73,7 @@ describe('pnpm 12.12 settings', () => {
     'pnpm@11.28.5',
     'pnpm@^12.12.0',
     'pnpm@12.12.0-rc.1',
-    'pnpm@13.0.0',
+    'pnpm@12',
     undefined,
   ])(
     'retains settings for older or unconfirmed pin %s',

@@ -13,20 +13,28 @@ describe('target version migration behavior', () => {
   } = createTestWorkspace('target-version')
 
   it.each([
-    { packageManager: 'pnpm@10.34.9' },
-    { devEngines: { packageManager: { name: 'pnpm', version: '^10.34.9' } } },
-  ])(
-    'rejects an older auto-detected target from %j before writing',
-    async declaration => {
+    ['10', { packageManager: 'pnpm@10.34.9' }],
+    [
+      '10',
+      { devEngines: { packageManager: { name: 'pnpm', version: '^10.34.9' } } },
+    ],
+    ['13', { packageManager: 'pnpm@13.0.0-alpha.0' }],
+    [
+      '13',
+      { devEngines: { packageManager: { name: 'pnpm', version: '^13.0.0' } } },
+    ],
+  ] as const)(
+    'rejects pnpm %s detected from %j before writing',
+    async (major, declaration) => {
       const workspace = 'onlyBuiltDependencies:\n  - esbuild\n'
       const npmrc = 'node-linker=hoisted\n'
       await writeWorkspaceYaml(workspace)
       await writeNpmrc(npmrc)
-      await writePackageJson({ ...declaration, pnpm: { saveExact: true } })
+      await writePackageJson({ ...declaration, pnpm: { auditLevel: 'high' } })
       const manifest = await readWorkspaceFile('package.json')
 
       await expect(migratePnpmSettings({ cwd: testDir })).rejects.toThrow(
-        'Detected pnpm 10',
+        `Detected pnpm ${major}`,
       )
 
       await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(
@@ -37,10 +45,14 @@ describe('target version migration behavior', () => {
     },
   )
 
-  it.each(['v11', 'v12'] as const)(
-    'migrates a pnpm 10 project to explicit %s',
-    async compatibility => {
-      const packageManager = 'pnpm@10.34.9'
+  it.each([
+    ['pnpm@10.34.9', 'v11'],
+    ['pnpm@10.34.9', 'v12'],
+    ['pnpm@13.0.0-alpha.0', 'v11'],
+    ['pnpm@13.0.0-alpha.0', 'v12'],
+  ] as const)(
+    'migrates a project pinned to %s to explicit %s',
+    async (packageManager, compatibility) => {
       await writePackageJson({
         packageManager,
         pnpm: { onlyBuiltDependencies: ['esbuild'] },

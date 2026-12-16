@@ -54,7 +54,7 @@ describe('pnpm 12.27 GitHub release tools', () => {
     '12.26.0',
     '12.27.0-rc.1',
     '^12.27.0',
-    '13.0.0',
+    '12',
   ].map(version => ({ version, packageManager: `pnpm@${version}` }))
 
   it.each([

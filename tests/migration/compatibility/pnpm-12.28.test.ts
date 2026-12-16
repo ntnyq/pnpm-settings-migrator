@@ -47,7 +47,7 @@ describe('pnpm 12.28 published private packages', () => {
     'pnpm@11.29.0',
     'pnpm@^12.28.0',
     'pnpm@12.28.0-rc.1',
-    'pnpm@13.0.0',
+    'pnpm@12',
     undefined,
   ])('keeps the complete versioning section for %s', async packageManager => {
     await writePackageJson({

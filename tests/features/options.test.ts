@@ -48,14 +48,19 @@ describe('explicit target version options', () => {
     },
   )
 
-  it.each(['9.15.9', '10.34.9', '10.26.0-rc.0', '10.34.9+sha512.abc'])(
-    'rejects unsupported exact version %s',
-    targetVersion => {
-      expect(() => resolveOptions({ targetVersion })).toThrow(
-        'Unsupported targetVersion',
-      )
-    },
-  )
+  it.each([
+    '9.15.9',
+    '10.34.9',
+    '10.26.0-rc.0',
+    '10.34.9+sha512.abc',
+    '13.0.0-alpha.0',
+    '13.0.0',
+    '14.0.0',
+  ])('rejects unsupported exact version %s', targetVersion => {
+    expect(() => resolveOptions({ targetVersion })).toThrow(
+      'Unsupported targetVersion',
+    )
+  })
 
   it('rejects an explicit major conflict', () => {
     expect(() =>

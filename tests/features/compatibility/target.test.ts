@@ -24,7 +24,6 @@ const versionCases = [
   ['>=12.0.0', false],
   ['12', false],
   ['12.3.4 || 12.4.0', false],
-  ['13.0.0', false],
 ] as const
 
 describe('resolved pnpm capabilities', () => {
@@ -49,6 +48,25 @@ describe('resolved pnpm capabilities', () => {
       expect(fallback.workspaceSettings.has('pipelines')).toBe(expected)
     },
   )
+
+  it('rejects an unsupported packageManager even with a supported fallback', () => {
+    expect(() =>
+      resolvePnpmTarget({
+        compatibility: 'auto',
+        packageManager: 'pnpm@13.0.0',
+        devPackageManager: { name: 'pnpm', version: '12.29.0' },
+      }),
+    ).toThrow('Detected pnpm 13')
+  })
+
+  it('rejects the highest detected pnpm major in devEngines when unsupported', () => {
+    expect(() =>
+      resolveCompatibilityTarget('auto', undefined, [
+        { name: 'pnpm', version: '12.29.0' },
+        { name: 'pnpm', version: '^13.0.0' },
+      ]),
+    ).toThrow('Detected pnpm 13')
+  })
 
   it('uses matching project minor capabilities with an explicit major', () => {
     const target = resolvePnpmTarget({
@@ -124,7 +142,7 @@ describe('resolved pnpm capabilities', () => {
     const target = resolvePnpmTarget({
       compatibility: 'auto',
       targetVersion: '12.5.0',
-      packageManager: 'pnpm@10.34.5',
+      packageManager: 'pnpm@13.0.0',
       devPackageManager: { name: 'pnpm', version: '11.26.0' },
     })
 

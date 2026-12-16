@@ -69,7 +69,7 @@ const unconfirmedCases = [
   '11.28.7',
   '^12.15.0',
   '12.15.0-rc.1',
-  '13.0.0',
+  '12',
   undefined,
 ].map(version => {
   const supportsLimit = version === '11.28.7'
