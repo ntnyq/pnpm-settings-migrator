@@ -52,6 +52,32 @@ export function hasConfigPackagePatchFlag(
 }
 
 /**
+ * Return the reported settings with the last installed package's legacy flag.
+ * Keep the supplied workspace values available for writing their local files.
+ *
+ * @param workspace - Loaded include files in declaration order
+ * @param settings - Writable settings and other included configuration
+ * @returns A snapshot with pnpm's config-package scalar precedence
+ */
+export function reportConfigPackagePatchFlag(
+  workspace: IncludedWorkspace,
+  settings: PnpmWorkspace,
+): PnpmWorkspace {
+  const provider = workspace.files.findLast(
+    file =>
+      file.sharedPatches &&
+      file.parsed &&
+      Object.hasOwn(file.parsed.value, 'allowUnusedPatches'),
+  )
+  return provider?.parsed
+    ? {
+        ...settings,
+        allowUnusedPatches: provider.parsed.value.allowUnusedPatches,
+      }
+    : settings
+}
+
+/**
  * Check package-relative paths without copying them to a writable destination.
  *
  * @param settings - Installed config dependency settings

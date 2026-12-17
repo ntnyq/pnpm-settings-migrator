@@ -15,6 +15,7 @@ import { readIncludedWorkspace } from '../sources/includes/load'
 import {
   hasConfigPackagePatchFlag,
   hasPatchRules,
+  reportConfigPackagePatchFlag,
 } from '../sources/includes/patches'
 import { resolveMigrationSources } from './sources'
 
@@ -91,6 +92,7 @@ export async function resolveIncludedMigration(
   workspace: IncludedWorkspace
   sources: MigrationSources
   before: PnpmWorkspace
+  retainLegacyPatchFlag: boolean
 }> {
   const initial = await resolveMigrationSources(options)
   const proposed = mergeByStrategy(
@@ -98,7 +100,7 @@ export async function resolveIncludedMigration(
     initial.incomingSettings,
     options.strategy,
   )
-  let workspace = await readIncludedWorkspace({
+  const proposedWorkspace = await readIncludedWorkspace({
     root,
     cwd: options.cwd,
     target: options.target,
@@ -106,6 +108,7 @@ export async function resolveIncludedMigration(
     configDependencies: proposed.configDependencies,
     strategy: options.strategy,
   })
+  let workspace = proposedWorkspace
   const packages = patchPackages(workspace)
   const unavailable = packages.filter(file => !file.parsed)
   let original: IncludedWorkspace | undefined = undefined
@@ -130,6 +133,9 @@ export async function resolveIncludedMigration(
       workspace = current
     }
   }
+  const retainLegacyPatchFlag =
+    hasConfigPackagePatchFlag(proposedWorkspace) ||
+    hasConfigPackagePatchFlag(workspace)
   const sources =
     workspace.include === undefined
       ? initial
@@ -145,7 +151,7 @@ export async function resolveIncludedMigration(
     )
   }
   if (
-    hasConfigPackagePatchFlag(workspace) &&
+    retainLegacyPatchFlag &&
     (Object.hasOwn(sources.incomingSettings, 'allowUnusedPatches') ||
       Object.hasOwn(sources.incomingSettings, 'allowNonAppliedPatches'))
   ) {
@@ -167,28 +173,34 @@ export async function resolveIncludedMigration(
       'Kept patchedDependencies in its source until the declared config dependency is installed and its patch selectors can be checked.',
     )
   }
-  let before = root.value
-  if (original) {
-    before = original.value
-  } else if (
-    isDeepStrictEqual(root.value.include, workspace.include) &&
-    (proposed.configDependencies === undefined ||
-      isDeepStrictEqual(
-        workspace.value.configDependencies,
-        proposed.configDependencies,
-      ))
-  ) {
-    before = workspace.value
-  } else if (root.value.include !== undefined) {
-    before = (
-      await readIncludedWorkspace({
+  let beforeWorkspace = original
+  if (!beforeWorkspace) {
+    if (
+      isDeepStrictEqual(root.value.include, workspace.include) &&
+      (proposed.configDependencies === undefined ||
+        isDeepStrictEqual(
+          workspace.value.configDependencies,
+          proposed.configDependencies,
+        ))
+    ) {
+      beforeWorkspace = workspace
+    } else if (root.value.include !== undefined) {
+      beforeWorkspace = await readIncludedWorkspace({
         root,
         cwd: options.cwd,
         target: options.target,
       })
-    ).value
+    }
   }
-  return { workspace, sources, before: structuredClone(before) }
+  const before = beforeWorkspace
+    ? reportConfigPackagePatchFlag(beforeWorkspace, beforeWorkspace.value)
+    : root.value
+  return {
+    workspace,
+    sources,
+    before: structuredClone(before),
+    retainLegacyPatchFlag,
+  }
 }
 
 /**

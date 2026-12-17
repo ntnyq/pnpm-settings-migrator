@@ -109,4 +109,78 @@ describe('pnpm 12.30 legacy flags from config packages', () => {
     })
     await expect(remaining()).resolves.toBeUndefined()
   })
+
+  it('retains a legacy flag with a deferred patch delegation until the package can be checked', async () => {
+    const patches = { patchedDependencies: { local: 'local.patch' } }
+    const proposed = {
+      ...root,
+      include: { policy: ['patchedDependencies', 'allowUnusedPatches'] },
+    }
+    const legacy = { allowUnusedPatches: true }
+    const existing = { ...patches, allowNonAppliedPatches: true }
+    await writeWorkspaceYaml(stringify(existing))
+    await writePackageJson({
+      pnpm: { ...proposed, ...legacy, saveExact: true },
+    })
+    await migratePnpmSettings({
+      cwd: testDir,
+      targetVersion,
+      replaceDeprecated: true,
+    })
+
+    await expect(remaining()).resolves.toStrictEqual({ ...proposed, ...legacy })
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      ...existing,
+      saveExact: true,
+    })
+
+    await install('1.0.0')
+    await writeWorkspaceFile(
+      `${entry}/policy.yaml`,
+      stringify({
+        allowUnusedPatches: false,
+        patchedDependencies: { other: 'other.patch' },
+      }),
+    )
+    await writeWorkspaceFile(`${entry}/other.patch`, '')
+    const result = await migratePnpmSettings({
+      cwd: testDir,
+      targetVersion,
+      replaceDeprecated: true,
+    })
+
+    expect(result.settingsChanges).toContainEqual({
+      key: 'allowUnusedPatches',
+      before: undefined,
+      after: false,
+    })
+    await expect(remaining()).resolves.toStrictEqual(legacy)
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      ...proposed,
+      ...existing,
+      saveExact: true,
+    })
+  })
+
+  it('reports an installed config package flag without writing it to the workspace', async () => {
+    await install('1.0.0')
+    await writeWorkspaceYaml(stringify({ allowUnusedPatches: true }))
+    await writePackageJson({ pnpm: root })
+    const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
+    expect(result.settingsChanges).toContainEqual({
+      key: 'allowUnusedPatches',
+      before: true,
+      after: false,
+    })
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      ...root,
+      allowUnusedPatches: true,
+    })
+    await expect(remaining()).resolves.toBeUndefined()
+    expect(
+      (await migratePnpmSettings({ cwd: testDir, targetVersion }))
+        .settingsChanges,
+    ).toStrictEqual([])
+  })
 })

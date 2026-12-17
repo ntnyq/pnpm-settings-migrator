@@ -18,6 +18,7 @@ import {
   normalizeIncludedWorkspace,
   reportReadonlyIncludes,
 } from './features/sources/includes/migration'
+import { reportConfigPackagePatchFlag } from './features/sources/includes/patches'
 import { renderIncludedWorkspace } from './features/sources/includes/render'
 import type { Options, MigrationResult, PnpmWorkspace } from './types'
 import { fsExists } from './utils/fs'
@@ -161,6 +162,7 @@ export async function migratePnpmSettings(
     workspace,
     sources,
     before: pnpmWorkspaceBefore,
+    retainLegacyPatchFlag,
   } = await resolveIncludedMigration(pnpmWorkspace, {
     target,
     cwd: options.cwd,
@@ -203,7 +205,10 @@ export async function migratePnpmSettings(
     replaceDeprecated: options.replaceDeprecated,
   }
   const [existingNormalization, incomingNormalization] = await Promise.all([
-    normalizeIncludedWorkspace(workspace, normalizationOptions),
+    normalizeIncludedWorkspace(workspace, {
+      ...normalizationOptions,
+      retainLegacyPatchFlag,
+    }),
     normalizeIncomingSettings(incomingSettings, normalizationOptions),
     normalizeIncomingSettings(
       normalizedPackageJsonSettings,
@@ -279,7 +284,7 @@ export async function migratePnpmSettings(
   if (finalYamlContent === undefined) {
     updateYamlDocument(pnpmWorkspace.document, {
       after: pnpmWorkspaceResult,
-      before: pnpmWorkspaceBefore,
+      before: pnpmWorkspace.value,
       sortKeys: options.sortKeys,
     })
     formatRootSpacing(pnpmWorkspace.document, options.newlineBetween)
@@ -318,7 +323,7 @@ export async function migratePnpmSettings(
     ...persistence,
     settingsChanges: collectSettingsChanges(
       pnpmWorkspaceBefore,
-      pnpmWorkspaceResult,
+      reportConfigPackagePatchFlag(workspace, pnpmWorkspaceResult),
     ),
   }
 }

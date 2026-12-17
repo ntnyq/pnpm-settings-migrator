@@ -11,7 +11,6 @@ import { containsMigratedValue, mergeByStrategy } from '../../../utils/merge'
 import { normalizeIncomingSettings } from '../../compatibility/normalize'
 import { mergeIncludedValues } from './load'
 import { selectOwnedSettings } from './ownership'
-import { hasConfigPackagePatchFlag } from './patches'
 
 /**
  * Apply a conflict strategy while keeping config dependency slots read-only.
@@ -50,9 +49,9 @@ export function mergeIncludedWorkspace(
  */
 export async function normalizeIncludedWorkspace(
   workspace: IncludedWorkspace,
-  options: NormalizeSettingsOptions,
+  options: NormalizeSettingsOptions & { retainLegacyPatchFlag: boolean },
 ): Promise<NormalizedSettingsResult> {
-  if (workspace.include === undefined) {
+  if (workspace.include === undefined && !options.retainLegacyPatchFlag) {
     return normalizeIncomingSettings(workspace.value, options)
   }
   const writable = selectOwnedSettings(workspace, workspace.value, false)
@@ -61,7 +60,7 @@ export async function normalizeIncludedWorkspace(
   const result = await normalizeIncomingSettings(writable, options)
   if (
     Object.hasOwn(before, 'allowNonAppliedPatches') &&
-    hasConfigPackagePatchFlag(workspace)
+    options.retainLegacyPatchFlag
   ) {
     writable.allowNonAppliedPatches = before.allowNonAppliedPatches
     if (Object.hasOwn(before, 'allowUnusedPatches')) {

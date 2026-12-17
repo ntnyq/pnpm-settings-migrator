@@ -238,7 +238,9 @@ export interface MigrationResult {
   hasConfigurationFiles: boolean
 
   /**
-   * Changed effective workspace settings, including delegated local settings.
+   * Changed effective workspace settings, including delegated local settings
+   * and legacy flags from loaded config packages. Package-provided patch rules
+   * are evaluated by pnpm at install time and are omitted from this report.
    */
   settingsChanges: SettingsChange[]
 
