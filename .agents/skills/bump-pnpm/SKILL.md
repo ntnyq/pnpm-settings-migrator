@@ -226,6 +226,12 @@ historical `latest` values as current facts.
 
 Apply these steps to a full bump with changes to commit.
 
+Use English for commit messages, PR titles, the entire PR description
+(including `Changes` and `Validation`), PR comments, and review replies.
+Apply this rule when creating or editing a PR, regardless of the chat
+language. Keep commands, identifiers, and verbatim diagnostics unchanged.
+Report progress and results to the user in their preferred language.
+
 1. After local verification, inspect recent pnpm bump commits and merged PRs.
    Follow their Conventional Commit style. The usual commit subject and PR title
    are both `feat: support pnpm <version> settings`, using the same version label
