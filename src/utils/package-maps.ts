@@ -91,12 +91,13 @@ export function getOverrideRules(
  * @returns Whether the paths have the same spelling after normalization
  */
 export function samePatchPath(first: string, second: string): boolean {
+  const hasExpansion = /^(?:~(?:[/\\]|$))|\$\{/u
   return (
     first === second ||
     (first.length > 0 &&
       second.length > 0 &&
-      !/[$~]/u.test(first) &&
-      !/[$~]/u.test(second) &&
+      !hasExpansion.test(first) &&
+      !hasExpansion.test(second) &&
       normalize(first) === normalize(second))
   )
 }

@@ -1,7 +1,11 @@
 import { realpath, stat } from 'node:fs/promises'
 import { isPlainObject, isString } from '@ntnyq/utils'
 import { isAbsolute, relative, resolve } from 'pathe'
-import type { PnpmWorkspace, WorkspaceSettingsFile } from '../../../types'
+import type {
+  IncludedWorkspace,
+  PnpmWorkspace,
+  WorkspaceSettingsFile,
+} from '../../../types'
 import { getPackageMapSection } from '../../../utils/package-maps'
 import { hasInvalidPatchSelectors } from '../../settings/patches'
 
@@ -26,6 +30,25 @@ function patchRules(settings?: PnpmWorkspace): Record<string, unknown> {
  */
 export function hasPatchRules(settings: PnpmWorkspace): boolean {
   return Object.keys(patchRules(settings)).length > 0
+}
+
+/**
+ * Check for a package-supplied legacy patch flag or an unresolved delegation.
+ * pnpm overlays package flags on the local scalar. Grouped package policies
+ * apply to individual package rules instead.
+ *
+ * @param workspace - Workspace and config package files
+ * @returns Whether a config package may control the legacy flag
+ */
+export function hasConfigPackagePatchFlag(
+  workspace: IncludedWorkspace,
+): boolean {
+  return workspace.files.some(
+    file =>
+      file.sharedPatches &&
+      file.slots?.includes('setting:allowUnusedPatches') &&
+      (!file.parsed || Object.hasOwn(file.parsed.value, 'allowUnusedPatches')),
+  )
 }
 
 /**

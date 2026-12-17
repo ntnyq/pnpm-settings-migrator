@@ -97,6 +97,29 @@ describe('pnpm 12.30 patch metadata and unavailable config packages', () => {
     },
   )
 
+  it('treats a tilde inside a relative filename as ordinary text', async () => {
+    const before = 'patches/foo~backup.patch'
+    const after = `./${before}`
+    await writeWorkspaceYaml(
+      stringify({
+        patchedDependencies: { foo: { path: before, unused: 'error' } },
+      }),
+    )
+    await writePackageJson({
+      pnpm: { patchedDependencies: { foo: { path: after, fixes } } },
+    })
+    await migratePnpmSettings({
+      cwd: testDir,
+      targetVersion,
+      strategy: 'overwrite',
+    })
+
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      patchedDependencies: { foo: { path: after, unused: 'error', fixes } },
+    })
+    await expect(remaining()).resolves.toBeUndefined()
+  })
+
   it('combines advisory lists without duplicates when merging the same file', async () => {
     const other = 'GHSA-cccc-dddd-ffff'
     await writeWorkspaceYaml(

@@ -11,6 +11,7 @@ import { containsMigratedValue, mergeByStrategy } from '../../../utils/merge'
 import { normalizeIncomingSettings } from '../../compatibility/normalize'
 import { mergeIncludedValues } from './load'
 import { selectOwnedSettings } from './ownership'
+import { hasConfigPackagePatchFlag } from './patches'
 
 /**
  * Apply a conflict strategy while keeping config dependency slots read-only.
@@ -58,6 +59,20 @@ export async function normalizeIncludedWorkspace(
   const before = structuredClone(writable)
   const readonly = selectOwnedSettings(workspace, workspace.value, true)
   const result = await normalizeIncomingSettings(writable, options)
+  if (
+    Object.hasOwn(before, 'allowNonAppliedPatches') &&
+    hasConfigPackagePatchFlag(workspace)
+  ) {
+    writable.allowNonAppliedPatches = before.allowNonAppliedPatches
+    if (Object.hasOwn(before, 'allowUnusedPatches')) {
+      writable.allowUnusedPatches = before.allowUnusedPatches
+    } else {
+      delete writable.allowUnusedPatches
+    }
+    result.warnings.push(
+      'Kept workspace setting allowNonAppliedPatches because a read-only config package may control allowUnusedPatches.',
+    )
+  }
   const normalized = selectOwnedSettings(workspace, writable, false)
   const borrowedReplacements = selectOwnedSettings(workspace, writable, true)
   for (const [key, value] of Object.entries(before)) {

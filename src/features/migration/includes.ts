@@ -12,7 +12,10 @@ import type {
 import { fsWriteFileIfChanged } from '../../utils/fs'
 import { mergeByStrategy } from '../../utils/merge'
 import { readIncludedWorkspace } from '../sources/includes/load'
-import { hasPatchRules } from '../sources/includes/patches'
+import {
+  hasConfigPackagePatchFlag,
+  hasPatchRules,
+} from '../sources/includes/patches'
 import { resolveMigrationSources } from './sources'
 
 /**
@@ -139,6 +142,17 @@ export async function resolveIncludedMigration(
       sources,
       ['include', 'configDependencies'],
       'Kept include and config dependency changes in their sources until the declared config package can be checked against existing patches.',
+    )
+  }
+  if (
+    hasConfigPackagePatchFlag(workspace) &&
+    (Object.hasOwn(sources.incomingSettings, 'allowUnusedPatches') ||
+      Object.hasOwn(sources.incomingSettings, 'allowNonAppliedPatches'))
+  ) {
+    deferIncludedSettings(
+      sources,
+      ['allowUnusedPatches', 'allowNonAppliedPatches'],
+      'Kept the legacy patch flag in its source because a read-only config package may control allowUnusedPatches.',
     )
   }
   if (
