@@ -19,6 +19,16 @@ function patchRules(settings?: PnpmWorkspace): Record<string, unknown> {
 }
 
 /**
+ * Check whether a configuration document contains patch selectors.
+ *
+ * @param settings - Settings from a loaded workspace or config package
+ * @returns Whether the document supplies at least one patch rule
+ */
+export function hasPatchRules(settings: PnpmWorkspace): boolean {
+  return Object.keys(patchRules(settings)).length > 0
+}
+
+/**
  * Check package-relative paths without copying them to a writable destination.
  *
  * @param settings - Installed config dependency settings

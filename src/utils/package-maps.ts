@@ -188,7 +188,7 @@ export function preparePackageMaps(
   }
   const left = workspace.patchedDependencies
   const right = additions.patchedDependencies
-  if (left && right) {
+  if (isPlainObject(left) && isPlainObject(right)) {
     const first = getPackageMapSection('patchedDependencies', left)
     const second = getPackageMapSection('patchedDependencies', right)
     const rules = mergePatchRules(

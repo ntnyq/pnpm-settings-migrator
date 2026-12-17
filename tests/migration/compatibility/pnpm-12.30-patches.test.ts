@@ -80,19 +80,22 @@ describe('pnpm 12.30 patch metadata and unavailable config packages', () => {
     },
   )
 
-  it('overwrites a legacy null entry without reading it as patch metadata', async () => {
-    await writeWorkspaceYaml(stringify({ patchedDependencies: { foo: null } }))
-    const settings = { patchedDependencies: { foo: path } }
-    await writePackageJson({ pnpm: settings })
-    await migratePnpmSettings({
-      cwd: testDir,
-      targetVersion: '11.28.0',
-      strategy: 'overwrite',
-    })
+  it.each([{ before: { foo: null } }, { before: 'legacy.patch' }])(
+    'overwrites a legacy patch value without adding selectors ($before)',
+    async ({ before }) => {
+      await writeWorkspaceYaml(stringify({ patchedDependencies: before }))
+      const settings = { patchedDependencies: { foo: path } }
+      await writePackageJson({ pnpm: settings })
+      await migratePnpmSettings({
+        cwd: testDir,
+        targetVersion: '11.28.0',
+        strategy: 'overwrite',
+      })
 
-    await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
-    await expect(remaining()).resolves.toBeUndefined()
-  })
+      await expect(readWorkspaceYaml()).resolves.toStrictEqual(settings)
+      await expect(remaining()).resolves.toBeUndefined()
+    },
+  )
 
   it('combines advisory lists without duplicates when merging the same file', async () => {
     const other = 'GHSA-cccc-dddd-ffff'
@@ -118,15 +121,19 @@ describe('pnpm 12.30 patch metadata and unavailable config packages', () => {
     include: { policy: ['patchedDependencies'] },
     configDependencies: { policy: '1.0.0' },
   }
-  const directory = 'node_modules/.pnpm-config/policy'
-  const install = async (version: string) => {
+  const install = async (
+    version: string,
+    name = 'policy',
+    selector = 'other',
+  ) => {
+    const directory = `node_modules/.pnpm-config/${name}`
     await writeWorkspaceFile(
       `${directory}/package.json`,
       JSON.stringify({ version, pnpm: { config: 'policy.yaml' } }),
     )
     await writeWorkspaceFile(
       `${directory}/policy.yaml`,
-      stringify({ patchedDependencies: { other: 'other.patch' } }),
+      stringify({ patchedDependencies: { [selector]: 'other.patch' } }),
     )
     await writeWorkspaceFile(`${directory}/other.patch`, '')
   }
@@ -205,4 +212,56 @@ describe('pnpm 12.30 patch metadata and unavailable config packages', () => {
     await expect(remaining()).resolves.toStrictEqual(incoming)
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(original)
   })
+
+  it.each([
+    { installed: 'policy', missing: 'extra' },
+    { installed: 'extra', missing: 'policy' },
+  ])(
+    'defers a second patch delegation while $missing is unavailable',
+    async ({ installed, missing }) => {
+      await install('1.0.0', installed, 'other@1.0.0')
+      await writeWorkspaceYaml(stringify(root))
+      const second = {
+        include: { extra: ['patchedDependencies'] },
+        configDependencies: { extra: '1.0.0' },
+      }
+      await writePackageJson({ pnpm: { ...second, saveExact: true } })
+      const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
+      expect(result.warnings.join()).toContain(
+        'checked against existing patches',
+      )
+      await expect(remaining()).resolves.toStrictEqual(second)
+      await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+        ...root,
+        saveExact: true,
+      })
+
+      await install('1.0.0', missing, 'other@v1.0.0')
+
+      await expect(
+        migratePnpmSettings({ cwd: testDir, targetVersion }),
+      ).rejects.toThrow(
+        'Included patches have conflicting or invalid version selectors.',
+      )
+      await expect(remaining()).resolves.toStrictEqual(second)
+      await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+        ...root,
+        saveExact: true,
+      })
+
+      await install('1.0.0', missing, 'different@1.0.0')
+      await migratePnpmSettings({ cwd: testDir, targetVersion })
+
+      await expect(remaining()).resolves.toBeUndefined()
+      await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+        include: { ...root.include, ...second.include },
+        configDependencies: {
+          ...root.configDependencies,
+          ...second.configDependencies,
+        },
+        saveExact: true,
+      })
+    },
+  )
 })

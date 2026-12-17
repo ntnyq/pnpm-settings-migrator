@@ -12,6 +12,7 @@ import type {
 import { fsWriteFileIfChanged } from '../../utils/fs'
 import { mergeByStrategy } from '../../utils/merge'
 import { readIncludedWorkspace } from '../sources/includes/load'
+import { hasPatchRules } from '../sources/includes/patches'
 import { resolveMigrationSources } from './sources'
 
 /**
@@ -39,19 +40,17 @@ function deferIncludedSettings(
 }
 
 /**
- * List config packages whose delegated patches cannot yet be inspected.
+ * List config packages that supply or may supply delegated patch rules.
  *
  * @param workspace - Loaded include declarations
- * @returns Missing packages or packages with a different installed version
+ * @returns Packages with rules or without a matching installed document
  */
-function unavailablePatchPackages(
-  workspace: IncludedWorkspace,
-): WorkspaceSettingsFile[] {
+function patchPackages(workspace: IncludedWorkspace): WorkspaceSettingsFile[] {
   return workspace.files.filter(
     file =>
       file.sharedPatches &&
       file.slots?.includes('setting:patchedDependencies') &&
-      !file.parsed,
+      (!file.parsed || hasPatchRules(file.parsed.value)),
   )
 }
 
@@ -104,19 +103,26 @@ export async function resolveIncludedMigration(
     configDependencies: proposed.configDependencies,
     strategy: options.strategy,
   })
-  const unavailable = unavailablePatchPackages(workspace)
+  const packages = patchPackages(workspace)
+  const unavailable = packages.filter(file => !file.parsed)
   let original: IncludedWorkspace | undefined = undefined
   let deferDelegation = false
-  if (unavailable.length && workspace.value.patchedDependencies) {
+  if (
+    unavailable.length &&
+    (hasPatchRules(workspace.value) || packages.length > 1)
+  ) {
     const current = await readIncludedWorkspace({
       root,
       cwd: options.cwd,
       target: options.target,
     })
     original = current
-    deferDelegation = unavailable.some(
-      file => !hasExistingPatchDelegation(file, current),
-    )
+    deferDelegation =
+      packages.some(file => !hasExistingPatchDelegation(file, current)) ||
+      !isDeepStrictEqual(
+        current.value.patchedDependencies,
+        workspace.value.patchedDependencies,
+      )
     if (deferDelegation) {
       workspace = current
     }
