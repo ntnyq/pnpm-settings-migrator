@@ -1,5 +1,5 @@
 import { isPlainObject } from '@ntnyq/utils'
-import type { MergeStrategy, PnpmWorkspace } from '../types'
+import type { MergeStrategy, PnpmWorkspace, PnpmPatchSettings } from '../types'
 
 /**
  * Map fields that distinguish grouped settings from flat package maps.
@@ -78,6 +78,42 @@ export function getOverrideRules(
 }
 
 /**
+ * Merge metadata for the same file only. A new path replaces the whole entry.
+ *
+ * @param existing - Current patch selectors
+ * @param incoming - Source patch selectors
+ * @param strategy - Selection policy for conflicting metadata
+ * @returns Patch entries with omitted fields retained for the same file
+ */
+function mergePatchRules(
+  existing: PnpmPatchSettings['rules'],
+  incoming: PnpmPatchSettings['rules'],
+  strategy: MergeStrategy,
+): PnpmPatchSettings['rules'] {
+  const [priority, fallback] =
+    strategy === 'overwrite' ? [incoming, existing] : [existing, incoming]
+  const result = { ...fallback, ...priority }
+  for (const [selector, entry] of Object.entries(fallback)) {
+    if (Object.hasOwn(priority, selector)) {
+      const selected = priority[selector]!
+      const first = typeof selected === 'string' ? { path: selected } : selected
+      const second = typeof entry === 'string' ? { path: entry } : entry
+      if (
+        first.path === second.path &&
+        (typeof selected !== 'string' || typeof entry !== 'string')
+      ) {
+        const combined = { ...second, ...first }
+        if (strategy === 'merge' && first.fixes && second.fixes) {
+          combined.fixes = [...new Set([...first.fixes, ...second.fixes])]
+        }
+        result[selector] = combined
+      }
+    }
+  }
+  return result
+}
+
+/**
  * Align grouped maps and keep each patch file together with its own metadata.
  *
  * @param workspace - Current workspace settings
@@ -113,12 +149,12 @@ export function preparePackageMaps(
   if (left && right) {
     const first = getPackageMapSection('patchedDependencies', left)
     const second = getPackageMapSection('patchedDependencies', right)
-    const existingRules = (first?.rules ?? left) as Record<string, unknown>
-    const incomingRules = (second?.rules ?? right) as Record<string, unknown>
+    const rules = mergePatchRules(
+      (first?.rules ?? left) as PnpmPatchSettings['rules'],
+      (second?.rules ?? right) as PnpmPatchSettings['rules'],
+      strategy,
+    )
     const overwrite = strategy === 'overwrite'
-    const rules = overwrite
-      ? { ...existingRules, ...incomingRules }
-      : { ...incomingRules, ...existingRules }
     const section = overwrite
       ? { ...first, ...second }
       : { ...second, ...first }

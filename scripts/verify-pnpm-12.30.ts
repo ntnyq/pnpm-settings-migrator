@@ -39,6 +39,8 @@ export async function verifyPnpm12_30(
   const run = (args: string[]) => runPnpm(version, cwd, args)
   const path = 'fixture.patch'
   const settings = {
+    permissions: { 'foo@1.0.0(bar@1.0.0)': { build: true } },
+    allowBuilds: { 'other@1.2.3(patch_hash=abc)': false },
     skills: { dirs: [], gitignore: false },
     patchedDependencies: {
       rules: {
@@ -69,10 +71,17 @@ export async function verifyPnpm12_30(
     assert.equal(result.warnings.length > 0, !supported)
     assert.deepEqual(
       JSON.parse(await readFile(manifest, 'utf8')).pnpm,
-      supported ? undefined : settings,
+      supported
+        ? undefined
+        : {
+            skills: settings.skills,
+            patchedDependencies: settings.patchedDependencies,
+          },
     )
     assert.deepEqual(parse(await readFile(workspace, 'utf8')), {
       allowUnusedPatches: false,
+      allowBuilds: settings.allowBuilds,
+      permissions: settings.permissions,
       ...(supported ? settings : {}),
     })
     const listed = await run(list)

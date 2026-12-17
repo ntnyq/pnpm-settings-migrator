@@ -51,11 +51,15 @@ reported no remaining upgrades.
 
 - `pnpm install --frozen-lockfile`, `pnpm run release:check` and
   `pnpm run build` passed. The [regressions](../../tests/migration/compatibility/pnpm-12.30.test.ts)
+  and [patch cases](../../tests/migration/compatibility/pnpm-12.30-patches.test.ts)
   exercise source retention, cleanup, project and package paths, and all three merge strategies.
 - `pnpm run test:compatibility -- 12.29.0 12.30.0 11.29.1 12.17.0 12.18.0`
   passed with temporary `PNPM_CONFIG_HOME` and `XDG_CONFIG_HOME` directories.
   An earlier v11 run picked up an unrelated v12 global setting.
   This local run covered five versions of the [matrix](../../scripts/verify-pnpm-versions.ts).
+  After review, the 12.29.0 and 12.30.0 patch, permission selector and config
+  package fixtures passed again in isolation. The full local rerun reached
+  GitHub's unauthenticated API limit in the 12.27 ripgrep fixture.
 - The [12.30 fixture](../../scripts/verify-pnpm-12.30.ts) compares parsing,
   install-time errors and frozen installs. In 12.30.0 `config list --json`
   renders the section's `unused` string as an absolute path. The install

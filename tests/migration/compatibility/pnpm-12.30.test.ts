@@ -37,6 +37,14 @@ describe('pnpm 12.30 patch and skill settings', () => {
 
   it.each([
     { ...settings, allowUnusedPatches: false },
+    {
+      allowBuilds: { 'foo@1.0.0(bar@1.0.0)': true },
+      permissions: {
+        rules: {
+          '@org/foo@1.2.3(patch_hash=abc)(bar@2.0.0)': { build: false },
+        },
+      },
+    },
     { patchedDependencies: { rules: detail, unused: 'unused.patch' } },
     {
       patchedDependencies: {
@@ -121,6 +129,8 @@ describe('pnpm 12.30 patch and skill settings', () => {
     { bootConfig: { trustPolicyExclude: ['foo@1.2.3alpha'] } },
     { sideEffectsCache: { exclude: ['foo@01.2.3'] } },
     { allowBuilds: { 'foo@1.2.3alpha': true } },
+    { allowBuilds: { 'foo@01.2.3(patch_hash=abc)': true } },
+    { permissions: { 'foo@1.0.0(bar@2.0.0': { build: true } } },
     { permissions: { rules: { 'foo@01.2.3': { build: true } } } },
   ])(
     'preserves incompatible source values %j and rejects them in existing YAML',

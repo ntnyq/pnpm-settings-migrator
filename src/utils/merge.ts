@@ -299,6 +299,13 @@ function containsValue(
   path: readonly string[],
 ): boolean {
   const key = path.at(-1)
+  if (
+    path[0] === 'patchedDependencies' &&
+    typeof expected === 'string' &&
+    isPlainObject(actual)
+  ) {
+    return actual.path === expected
+  }
   if (isArray(actual) && isArray(expected)) {
     if (isOrderedReleaseToolList(path)) {
       return expected.length === 0
@@ -386,7 +393,7 @@ export function containsMigratedValue(
         containsValue(
           actualSection ?? { [marker]: actual },
           expectedSection ?? { [marker]: expected },
-          [],
+          [key],
         )
       )
     }

@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
+import camelcaseKeys from 'camelcase-keys'
 import type {
   IncludedWorkspace,
   MigrationSources,
@@ -49,6 +50,29 @@ export async function resolveIncludedMigration(
           ...options,
           pnpmWorkspace: workspace.value,
         })
+  if (
+    workspace.files.some(
+      file =>
+        file.sharedPatches &&
+        file.slots?.includes('setting:patchedDependencies') &&
+        !file.parsed,
+    ) &&
+    Object.hasOwn(sources.incomingSettings, 'patchedDependencies')
+  ) {
+    // An unavailable package may add a second spelling of a local selector.
+    // Defer only the patch map, even when the local YAML already matches it.
+    delete sources.incomingSettings.patchedDependencies
+    for (const source of [sources.packageJson, sources.npmrc]) {
+      delete source.settings.patchedDependencies
+      source.keys = source.keys.filter(
+        key =>
+          !Object.hasOwn(camelcaseKeys({ [key]: true }), 'patchedDependencies'),
+      )
+    }
+    sources.warnings.push(
+      'Kept patchedDependencies in its source until the declared config dependency is installed and its patch selectors can be checked.',
+    )
+  }
   let before = root.value
   if (
     isDeepStrictEqual(root.value.include, workspace.include) &&

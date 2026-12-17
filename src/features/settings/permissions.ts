@@ -46,6 +46,30 @@ function hasInvalidPackagePermissions(
 }
 
 /**
+ * Remove balanced peer and patch groups from the end of a dependency path.
+ *
+ * @param value - A single version or dependency path suffix
+ * @returns Version text with only complete trailing groups removed
+ */
+function stripDependencyGroups(value: string): string {
+  let end = value.length
+  let depth = 0
+  for (let index = end - 1; index >= 0; index--) {
+    if (value[index] === ')') {
+      depth++
+    } else if (depth === 0) {
+      break
+    } else if (value[index] === '(') {
+      depth--
+      if (depth === 0) {
+        end = index
+      }
+    }
+  }
+  return value.slice(0, end)
+}
+
+/**
  * Check exact version unions while leaving dependency paths and Git specs alone.
  *
  * @param rules - Build decisions or permission rules by package
@@ -68,7 +92,9 @@ function hasInvalidPermissionSelectors(
     if (!suffix.includes('||') && /[:/#]/u.test(suffix)) {
       return false
     }
-    return suffix.split('||').some(version => !valid(version.trim()))
+    return suffix
+      .split('||')
+      .some(version => !valid(stripDependencyGroups(version.trim())))
   })
 }
 
