@@ -1,5 +1,11 @@
 import { isPlainObject } from '@ntnyq/utils'
-import type { MergeStrategy, PnpmWorkspace, PnpmPatchSettings } from '../types'
+import { normalize } from 'pathe'
+import type {
+  MergeStrategy,
+  PnpmWorkspace,
+  PnpmPatchedDependency,
+  PnpmPatchSettings,
+} from '../types'
 
 /**
  * Map fields that distinguish grouped settings from flat package maps.
@@ -78,6 +84,40 @@ export function getOverrideRules(
 }
 
 /**
+ * Compare patch paths expressed relative to the same workspace directory.
+ *
+ * @param first - First path
+ * @param second - Second path
+ * @returns Whether the paths have the same spelling after normalization
+ */
+export function samePatchPath(first: string, second: string): boolean {
+  return (
+    first === second ||
+    (first.length > 0 &&
+      second.length > 0 &&
+      !/[$~]/u.test(first) &&
+      !/[$~]/u.test(second) &&
+      normalize(first) === normalize(second))
+  )
+}
+
+/**
+ * Get a rule's metadata when its path is usable. Legacy readers accepted
+ * other entry shapes, so a merge can encounter values outside the new type.
+ *
+ * @param value - Patch entry from an input document
+ * @returns Path and metadata when the entry can participate in a merge
+ */
+function asPatchDetail(value: unknown): PnpmPatchedDependency | undefined {
+  if (typeof value === 'string') {
+    return { path: value }
+  }
+  return isPlainObject(value) && typeof value.path === 'string'
+    ? { ...value, path: value.path }
+    : undefined
+}
+
+/**
  * Merge metadata for the same file only. A new path replaces the whole entry.
  *
  * @param existing - Current patch selectors
@@ -95,11 +135,13 @@ function mergePatchRules(
   const result = { ...fallback, ...priority }
   for (const [selector, entry] of Object.entries(fallback)) {
     if (Object.hasOwn(priority, selector)) {
-      const selected = priority[selector]!
-      const first = typeof selected === 'string' ? { path: selected } : selected
-      const second = typeof entry === 'string' ? { path: entry } : entry
+      const selected = priority[selector]
+      const first = asPatchDetail(selected)
+      const second = asPatchDetail(entry)
       if (
-        first.path === second.path &&
+        first &&
+        second &&
+        samePatchPath(first.path, second.path) &&
         (typeof selected !== 'string' || typeof entry !== 'string')
       ) {
         const combined = { ...second, ...first }

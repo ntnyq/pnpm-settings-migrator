@@ -31,6 +31,10 @@ export interface WorkspaceSettingsFile {
    */
   sharedPatches?: boolean
   /**
+   * Config dependency declaration used to look up this package.
+   */
+  packageVersion?: unknown
+  /**
    * Parsed file and formatting metadata, absent for unavailable packages.
    */
   parsed?: ParsedPnpmWorkspace

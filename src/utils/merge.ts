@@ -17,6 +17,7 @@ import {
   getPackageMapSection,
   PACKAGE_MAP_MARKERS,
   preparePackageMaps,
+  samePatchPath,
 } from './package-maps'
 import { keepsOverrideOrder, isSameSetting } from './setting-value'
 
@@ -285,6 +286,26 @@ export function mergeByStrategy(
 }
 
 /**
+ * Match a patch path against a flat entry, detailed entry, or path field.
+ *
+ * @param actual - Stored field or patch rule
+ * @param expected - Source value
+ * @param path - Setting path used to identify patch fields
+ * @returns Whether both values name the same patch file
+ */
+function containsPatchPath(
+  actual: unknown,
+  expected: unknown,
+  path: readonly string[],
+): boolean {
+  if (path[0] !== 'patchedDependencies' || typeof expected !== 'string') {
+    return false
+  }
+  const actualPath = isPlainObject(actual) ? actual.path : actual
+  return typeof actualPath === 'string' && samePatchPath(actualPath, expected)
+}
+
+/**
  * Check migrated values while retaining context for ordered nested lists.
  *
  * @param actual - Value stored in the final destination
@@ -299,12 +320,8 @@ function containsValue(
   path: readonly string[],
 ): boolean {
   const key = path.at(-1)
-  if (
-    path[0] === 'patchedDependencies' &&
-    typeof expected === 'string' &&
-    isPlainObject(actual)
-  ) {
-    return actual.path === expected
+  if (containsPatchPath(actual, expected, path)) {
+    return true
   }
   if (isArray(actual) && isArray(expected)) {
     if (isOrderedReleaseToolList(path)) {

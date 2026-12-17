@@ -308,10 +308,11 @@ export async function readIncludedWorkspace(options: {
         'include package sources must name declared config dependencies.',
       )
     }
+    file.packageVersion = declared[file.source]
     const entry = await readPackageEntry({
       cwd,
       name: file.source,
-      declaration: declared[file.source],
+      declaration: file.packageVersion,
       writableFiles,
     })
     file.path = entry?.path

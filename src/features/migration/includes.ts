@@ -6,12 +6,73 @@ import type {
   ParsedPnpmWorkspace,
   ResolveMigrationSourcesOptions,
   WorkspaceFileWrite,
+  WorkspaceSettingsFile,
   PnpmWorkspace,
 } from '../../types'
 import { fsWriteFileIfChanged } from '../../utils/fs'
 import { mergeByStrategy } from '../../utils/merge'
 import { readIncludedWorkspace } from '../sources/includes/load'
 import { resolveMigrationSources } from './sources'
+
+/**
+ * Keep selected settings and their cleanup keys in the original source.
+ *
+ * @param sources - Collected migration inputs
+ * @param keys - Canonical setting names to defer
+ * @param warning - Explanation for retaining the settings
+ */
+function deferIncludedSettings(
+  sources: MigrationSources,
+  keys: (keyof PnpmWorkspace)[],
+  warning: string,
+): void {
+  for (const key of keys) {
+    Reflect.deleteProperty(sources.incomingSettings, key)
+    for (const source of [sources.packageJson, sources.npmrc]) {
+      Reflect.deleteProperty(source.settings, key)
+      source.keys = source.keys.filter(
+        original => !Object.hasOwn(camelcaseKeys({ [original]: true }), key),
+      )
+    }
+  }
+  sources.warnings.push(warning)
+}
+
+/**
+ * List config packages whose delegated patches cannot yet be inspected.
+ *
+ * @param workspace - Loaded include declarations
+ * @returns Missing packages or packages with a different installed version
+ */
+function unavailablePatchPackages(
+  workspace: IncludedWorkspace,
+): WorkspaceSettingsFile[] {
+  return workspace.files.filter(
+    file =>
+      file.sharedPatches &&
+      file.slots?.includes('setting:patchedDependencies') &&
+      !file.parsed,
+  )
+}
+
+/**
+ * Compare a proposed package patch source with the original delegation.
+ *
+ * @param file - Package referenced by the proposed declarations
+ * @param original - Workspace loaded using the original declarations
+ * @returns Whether the same package and version already supplied patches
+ */
+function hasExistingPatchDelegation(
+  file: WorkspaceSettingsFile,
+  original: IncludedWorkspace,
+): boolean {
+  return original.files.some(
+    existing =>
+      existing.source === file.source &&
+      existing.slots?.includes('setting:patchedDependencies') &&
+      isDeepStrictEqual(existing.packageVersion, file.packageVersion),
+  )
+}
 
 /**
  * Resolve incoming declarations before discovering projects from local includes.
@@ -35,7 +96,7 @@ export async function resolveIncludedMigration(
     initial.incomingSettings,
     options.strategy,
   )
-  const workspace = await readIncludedWorkspace({
+  let workspace = await readIncludedWorkspace({
     root,
     cwd: options.cwd,
     target: options.target,
@@ -43,6 +104,23 @@ export async function resolveIncludedMigration(
     configDependencies: proposed.configDependencies,
     strategy: options.strategy,
   })
+  const unavailable = unavailablePatchPackages(workspace)
+  let original: IncludedWorkspace | undefined = undefined
+  let deferDelegation = false
+  if (unavailable.length && workspace.value.patchedDependencies) {
+    const current = await readIncludedWorkspace({
+      root,
+      cwd: options.cwd,
+      target: options.target,
+    })
+    original = current
+    deferDelegation = unavailable.some(
+      file => !hasExistingPatchDelegation(file, current),
+    )
+    if (deferDelegation) {
+      workspace = current
+    }
+  }
   const sources =
     workspace.include === undefined
       ? initial
@@ -50,31 +128,29 @@ export async function resolveIncludedMigration(
           ...options,
           pnpmWorkspace: workspace.value,
         })
+  if (deferDelegation) {
+    deferIncludedSettings(
+      sources,
+      ['include', 'configDependencies'],
+      'Kept include and config dependency changes in their sources until the declared config package can be checked against existing patches.',
+    )
+  }
   if (
-    workspace.files.some(
-      file =>
-        file.sharedPatches &&
-        file.slots?.includes('setting:patchedDependencies') &&
-        !file.parsed,
-    ) &&
+    unavailable.length > 0 &&
     Object.hasOwn(sources.incomingSettings, 'patchedDependencies')
   ) {
     // An unavailable package may add a second spelling of a local selector.
     // Defer only the patch map, even when the local YAML already matches it.
-    delete sources.incomingSettings.patchedDependencies
-    for (const source of [sources.packageJson, sources.npmrc]) {
-      delete source.settings.patchedDependencies
-      source.keys = source.keys.filter(
-        key =>
-          !Object.hasOwn(camelcaseKeys({ [key]: true }), 'patchedDependencies'),
-      )
-    }
-    sources.warnings.push(
+    deferIncludedSettings(
+      sources,
+      ['patchedDependencies'],
       'Kept patchedDependencies in its source until the declared config dependency is installed and its patch selectors can be checked.',
     )
   }
   let before = root.value
-  if (
+  if (original) {
+    before = original.value
+  } else if (
     isDeepStrictEqual(root.value.include, workspace.include) &&
     (proposed.configDependencies === undefined ||
       isDeepStrictEqual(
