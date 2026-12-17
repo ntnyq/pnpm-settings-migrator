@@ -211,6 +211,7 @@ export type PnpmWorkspace = Omit<
   | 'lockfile'
   | 'noProxy'
   | 'overrides'
+  | 'patchedDependencies'
   | 'nodeLinker'
   | 'provenance'
   | 'registries'

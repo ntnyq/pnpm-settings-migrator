@@ -8,7 +8,10 @@ import {
   relative,
   resolve,
 } from 'pathe'
-import { PNPM_V12_15_MINIMUM_VERSION } from '../../../constants'
+import {
+  PNPM_V12_15_MINIMUM_VERSION,
+  PNPM_V12_30_MINIMUM_VERSION,
+} from '../../../constants'
 import type {
   IncludedWorkspace,
   MergeStrategy,
@@ -23,6 +26,10 @@ import { supportsMinimumVersion } from '../../compatibility/version'
 import { assertCompatibleWorkspaceSettings } from '../../settings/schema'
 import { assertCompatibleWorkspaceDocument, readPnpmWorkspace } from '../config'
 import { defineIncludedSettings, reserveIncludedSettings } from './ownership'
+import {
+  assertPackagePatchPaths,
+  assertCombinedPatchSelectors,
+} from './patches'
 import { rebaseIncludedSettings } from './paths'
 import {
   assertSingleDefaultCatalog,
@@ -124,7 +131,9 @@ async function readPackageEntry(options: {
   ) {
     return { path }
   }
-  return { path, parsed: await readPnpmWorkspace(path, true) }
+  const parsed = await readPnpmWorkspace(path, true)
+  await assertPackagePatchPaths(parsed.value, packageRoot, dirname(path))
+  return { path, parsed }
 }
 
 /**
@@ -199,6 +208,12 @@ function applyIncludedFile(
   assertCompatibleWorkspaceDocument(parsed, target)
   defineIncludedSettings(workspace, file)
   const { $schema: _schema, ...values } = settings
+  // Package patches are overlaid by pnpm itself. Keep them in their original
+  // file so that migration cannot copy package paths or defaults into the root.
+  if (file.sharedPatches) {
+    delete values.patchedDependencies
+    delete values.allowUnusedPatches
+  }
   workspace.value = mergeIncludedValues(
     workspace.value,
     file.readonly
@@ -266,6 +281,9 @@ export async function readIncludedWorkspace(options: {
       source,
       directory: isLocalInclude(source) ? dirname(resolve(cwd, source)) : cwd,
       readonly: !isLocalInclude(source),
+      sharedPatches:
+        !isLocalInclude(source) &&
+        supportsMinimumVersion(target.version, PNPM_V12_30_MINIMUM_VERSION),
       slots: delegation === '*' ? undefined : delegation.map(settingSlot),
     })
   }
@@ -300,6 +318,7 @@ export async function readIncludedWorkspace(options: {
     file.parsed = entry?.parsed
     applyIncludedFile(workspace, file, target)
   }
+  assertCombinedPatchSelectors(workspace.files)
   assertCompatibleWorkspaceSettings(workspace.value, target)
   if (include !== undefined) {
     assertSingleDefaultCatalog(workspace.value)

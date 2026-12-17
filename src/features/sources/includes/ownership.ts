@@ -47,6 +47,21 @@ function slotsOverlap(first: string, second: string): boolean {
 }
 
 /**
+ * Identify patch settings that pnpm combines with local declarations at install.
+ *
+ * @param file - Included source and its target-specific ownership rules
+ * @param slot - Canonical setting slot
+ * @returns Whether the package leaves this slot writable locally
+ */
+function isSharedPatch(file: WorkspaceSettingsFile, slot: string): boolean {
+  return (
+    Boolean(file.sharedPatches) &&
+    (slot === 'setting:patchedDependencies' ||
+      slot === 'setting:allowUnusedPatches')
+  )
+}
+
+/**
  * Reserve listed slots before checking any file's definitions.
  *
  * @param workspace - Context receiving the ownership reservations
@@ -57,7 +72,9 @@ function slotsOverlap(first: string, second: string): boolean {
  */
 export function reserveIncludedSettings(workspace: IncludedWorkspace): void {
   for (const file of workspace.files.slice(1)) {
-    for (const slot of file.slots ?? []) {
+    for (const slot of (file.slots ?? []).filter(
+      name => !isSharedPatch(file, name),
+    )) {
       if (
         [...workspace.owners.keys()].some(existing =>
           slotsOverlap(existing, slot),
@@ -94,15 +111,17 @@ export function defineIncludedSettings(
           `include source ${file.source} defines an undelegated setting ${slot}.`,
         )
       }
-      const existing =
-        workspace.owners.get(slot) ??
-        (slot.startsWith('catalog:')
-          ? workspace.owners.get('catalog:*')
-          : undefined)
-      if (existing && existing !== file) {
-        throw new TypeError(`include has conflicting ownership for ${slot}.`)
+      if (!isSharedPatch(file, slot)) {
+        const existing =
+          workspace.owners.get(slot) ??
+          (slot.startsWith('catalog:')
+            ? workspace.owners.get('catalog:*')
+            : undefined)
+        if (existing && existing !== file) {
+          throw new TypeError(`include has conflicting ownership for ${slot}.`)
+        }
+        workspace.owners.set(slot, file)
       }
-      workspace.owners.set(slot, file)
     }
   }
 }

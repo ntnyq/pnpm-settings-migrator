@@ -15,6 +15,7 @@ import { migratePnpmSettings } from '../src'
 import {
   PNPM_V12_17_MINIMUM_VERSION,
   PNPM_V12_18_MINIMUM_VERSION,
+  PNPM_V12_30_MINIMUM_VERSION,
   PNPM_PYTHON_ARRAY_SETTINGS,
 } from '../src/constants'
 import {
@@ -34,11 +35,11 @@ type PnpmRunner = (
 /**
  * Chosen skill and platform values used by migration and installation fixtures.
  */
-const settings = {
+const fixture = {
   permissions: {
     'fixture-skills@file:fixture-skills-1.0.0.tgz': { skills: ['migrate'] },
   },
-  skills: { dirs: ['.fixture-skills'] },
+
   supportedArchitectures: [
     'current',
     'freebsd-x64',
@@ -136,7 +137,7 @@ async function verifySkillInstall(
   const manifestPath = join(cwd, 'package.json')
   const workspacePath = join(cwd, 'pnpm-workspace.yaml')
   const run = (args: string[]) => runPnpm(version, cwd, args)
-  await mkdir(join(cwd, '.fixture-skills'))
+  await mkdir(join(cwd, '.agents/skills'), { recursive: true })
   const packageDir = join(cwd, 'skill-package')
   for (const skill of ['guide', 'engineering/migrate']) {
     await mkdir(join(packageDir, 'skills', skill), { recursive: true })
@@ -182,8 +183,8 @@ async function verifySkillInstall(
   )
   const install = await run(['install', '--no-frozen-lockfile'])
   assert.doesNotMatch(install.stderr, /unrecognized|unknown.*setting/iu)
-  const chosenPath = join(cwd, '.fixture-skills/migrate/SKILL.md')
-  const otherPath = join(cwd, '.fixture-skills/guide/SKILL.md')
+  const chosenPath = join(cwd, '.agents/skills/migrate/SKILL.md')
+  const otherPath = join(cwd, '.agents/skills/guide/SKILL.md')
   const platformPath = join(cwd, 'node_modules/fixture-freebsd/package.json')
   assert.equal(await readFile(chosenPath, 'utf8'), '# engineering/migrate\n')
   await assert.rejects(access(otherPath), { code: 'ENOENT' })
@@ -197,7 +198,7 @@ async function verifySkillInstall(
   await writeFile(
     workspacePath,
     stringify({
-      ...settings,
+      ...fixture,
       permissions: {
         'fixture-skills@file:fixture-skills-1.0.0.tgz': { skills: [] },
       },
@@ -239,6 +240,15 @@ export async function verifyPnpm12_18(
     parsePnpmVersion(version),
     PNPM_V12_18_MINIMUM_VERSION,
   )
+  const settings = {
+    ...fixture,
+    skills: supportsMinimumVersion(
+      parsePnpmVersion(version),
+      PNPM_V12_30_MINIMUM_VERSION,
+    )
+      ? { gitignore: false }
+      : { dirs: ['.agents/skills'] },
+  }
   const cwd = await mkdtemp(join(tmpdir(), 'pnpm-settings-12.18-'))
   const manifestPath = join(cwd, 'package.json')
   const workspacePath = join(cwd, 'pnpm-workspace.yaml')

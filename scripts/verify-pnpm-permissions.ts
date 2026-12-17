@@ -15,6 +15,7 @@ import { migratePnpmSettings } from '../src'
 import {
   PNPM_V12_11_MINIMUM_VERSION,
   PNPM_V12_18_MINIMUM_VERSION,
+  PNPM_V12_30_MINIMUM_VERSION,
 } from '../src/constants'
 import {
   parsePnpmVersion,
@@ -157,6 +158,60 @@ function assertPermissionConfig(
 }
 
 /**
+ * Verify the files linked or built according to package permissions.
+ *
+ * @param version - Exact release
+ * @param fixtureDir - Temporary workspace root
+ * @param runPnpm - Runner for the selected version
+ * @returns A promise resolved after checking the installed files
+ */
+async function verifyPermissionInstall(
+  version: string,
+  fixtureDir: string,
+  runPnpm: PnpmRunner,
+): Promise<string> {
+  const parsedVersion = parsePnpmVersion(version)
+  const supportsChosenSkills = supportsMinimumVersion(
+    parsedVersion,
+    PNPM_V12_18_MINIMUM_VERSION,
+  )
+  const skillPath = (name: string) =>
+    join(
+      '.agents/skills',
+      supportsChosenSkills ? name : `pnpm-${name}-${name}`,
+      'SKILL.md',
+    )
+  const allowedSkillPath = skillPath('fixture-allowed')
+  const install = await runPnpm(version, fixtureDir, [
+    'install',
+    '--no-frozen-lockfile',
+  ])
+  assert.doesNotMatch(install.stderr, /unrecognized|unknown.*setting/iu)
+  for (const name of ['fixture-allowed', 'fixture-undecided']) {
+    const file = join(fixtureDir, 'node_modules', name, 'built.txt')
+    assert.equal(await readFile(file, 'utf8'), 'built')
+  }
+  await assert.rejects(
+    access(join(fixtureDir, 'node_modules/fixture-denied/built.txt')),
+    { code: 'ENOENT' },
+  )
+  assert.equal(
+    await readFile(join(fixtureDir, allowedSkillPath), 'utf8'),
+    skillText,
+  )
+  await assert.rejects(access(join(fixtureDir, skillPath('fixture-denied'))), {
+    code: 'ENOENT',
+  })
+  if (supportsMinimumVersion(parsedVersion, PNPM_V12_30_MINIMUM_VERSION)) {
+    await assert.rejects(
+      access(join(fixtureDir, '.agents/skills/.gitignore')),
+      { code: 'ENOENT' },
+    )
+  }
+  return allowedSkillPath
+}
+
+/**
  * Verify permission precedence, agent skill linking, and provenance consumption.
  *
  * @param version - Exact pnpm release at or after the 12.10.1 predecessor
@@ -181,9 +236,10 @@ export async function verifyPermissions(
     parsedVersion,
     PNPM_V12_18_MINIMUM_VERSION,
   )
-  const allowedSkillPath = supportsChosenSkills
-    ? '.fixture-skills/fixture-allowed/SKILL.md'
-    : '.fixture-skills/pnpm-fixture-allowed-fixture-allowed/SKILL.md'
+  const detectDirectories = supportsMinimumVersion(
+    parsedVersion,
+    PNPM_V12_30_MINIMUM_VERSION,
+  )
   const fixtureDir = await mkdtemp(join(tmpdir(), 'pnpm-settings-permissions-'))
   const manifestPath = join(fixtureDir, 'package.json')
   const workspacePath = join(fixtureDir, 'pnpm-workspace.yaml')
@@ -202,7 +258,9 @@ export async function verifyPermissions(
         skills: supportsChosenSkills ? false : '',
       },
     },
-    skills: { dirs: ['.fixture-skills'] },
+    skills: detectDirectories
+      ? { gitignore: false }
+      : { dirs: ['.agents/skills'] },
     provenance: false,
   }
   const allowBuilds = {
@@ -211,6 +269,7 @@ export async function verifyPermissions(
     'fixture-undecided@file:fixture-undecided-1.0.0.tgz': true,
   }
   try {
+    await mkdir(join(fixtureDir, '.agents/skills'), { recursive: true })
     await writeFile(
       manifestPath,
       JSON.stringify({
@@ -266,43 +325,10 @@ export async function verifyPermissions(
         dependencies,
       }),
     )
-    const install = await runPnpm(version, fixtureDir, [
-      'install',
-      '--no-frozen-lockfile',
-    ])
-    assert.doesNotMatch(install.stderr, /unrecognized|unknown.*setting/iu)
-    assert.equal(
-      await readFile(
-        join(fixtureDir, 'node_modules/fixture-allowed/built.txt'),
-        'utf8',
-      ),
-      'built',
-    )
-    assert.equal(
-      await readFile(
-        join(fixtureDir, 'node_modules/fixture-undecided/built.txt'),
-        'utf8',
-      ),
-      'built',
-    )
-    await assert.rejects(
-      access(join(fixtureDir, 'node_modules/fixture-denied/built.txt')),
-      { code: 'ENOENT' },
-    )
-    assert.equal(
-      await readFile(join(fixtureDir, allowedSkillPath), 'utf8'),
-      skillText,
-    )
-    await assert.rejects(
-      access(
-        join(
-          fixtureDir,
-          supportsChosenSkills
-            ? '.fixture-skills/fixture-denied/SKILL.md'
-            : '.fixture-skills/pnpm-fixture-denied-fixture-denied/SKILL.md',
-        ),
-      ),
-      { code: 'ENOENT' },
+    const allowedSkillPath = await verifyPermissionInstall(
+      version,
+      fixtureDir,
+      runPnpm,
     )
     const lockfilePath = join(fixtureDir, 'pnpm-lock.yaml')
     const lockfile = await readFile(lockfilePath, 'utf8')

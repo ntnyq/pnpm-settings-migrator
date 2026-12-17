@@ -391,20 +391,64 @@ export interface PnpmPermissionSettings {
 }
 
 /**
+ * Handling of patches that match no dependency in pnpm 12.30+.
+ */
+export type PnpmUnusedPatchPolicy = 'error' | 'warn' | 'ignore'
+
+/**
+ * Patch path and optional metadata for one package selector.
+ */
+export interface PnpmPatchedDependency {
+  /**
+   * Patch file relative to the declaring YAML file.
+   */
+  path: string
+  /**
+   * Policy overriding the section default for this patch.
+   */
+  unused?: PnpmUnusedPatchPolicy | null
+  /**
+   * Advisory IDs addressed by this patch.
+   */
+  fixes?: string[] | null
+}
+
+/**
+ * Structured patch configuration supported from pnpm 12.30.
+ */
+export interface PnpmPatchSettings {
+  /**
+   * Patch files and details by package selector.
+   */
+  rules: Record<string, string | PnpmPatchedDependency>
+  /**
+   * Default policy taking precedence over allowUnusedPatches.
+   */
+  unused?: PnpmUnusedPatchPolicy | null
+}
+
+/**
  * Agent skill linking configuration introduced in pnpm 12.11.0.
  */
 export interface PnpmSkillsSettings {
   /**
-   * Workspace-relative agent skill directories, replacing detected directories.
-   * An empty list disables linking; null leaves directory detection enabled.
+   * An empty list disables linking. Non-empty lists are global only from 12.30.
    */
   dirs?: string[] | null
+  /**
+   * Whether to list skill links in the project agent directories' .gitignore.
+   */
+  gitignore?: boolean | null
 }
 
 /**
  * Settings supported by pnpm v12, subject to the resolved version capabilities.
  */
 export interface PnpmSettingsV12 {
+  /**
+   * Flat patch paths, with details and grouped policies available in 12.30+.
+   */
+  patchedDependencies?: PnpmPatchSettings | PnpmPatchSettings['rules'] | null
   /**
    * Publish access consumed from workspace YAML starting with 12.23.
    */

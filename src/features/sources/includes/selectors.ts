@@ -1,6 +1,7 @@
 import { isArray, isPlainObject, isString } from '@ntnyq/utils'
 import {
   PNPM_V12_24_MINIMUM_VERSION,
+  PNPM_V12_30_MINIMUM_VERSION,
   PROJECT_REFUSED_SETTINGS,
 } from '../../../constants'
 import type {
@@ -64,7 +65,6 @@ const PACKAGE_REFUSED_SETTINGS = new Set([
   'npmrcAuthFile',
   'onlyBuiltDependenciesFile',
   'packages',
-  'patchedDependencies',
   'patchesDir',
   'pnpmfile',
   'scriptShell',
@@ -82,6 +82,7 @@ const GROUPED_OPTION_SLOTS = new Map([
   ['catalog.unused', 'catalogPrune'],
   ['overrides.unused', 'warnUnusedOverrides'],
   ['permissions.unused', 'permissions.unused'],
+  ['patchedDependencies.unused', 'allowUnusedPatches'],
 ])
 
 /**
@@ -146,7 +147,12 @@ export function settingEntries(
     ])
   }
   const entries: [string, unknown][] = [[settingSlot(key), value]]
-  if (key === 'catalog' || key === 'overrides' || key === 'permissions') {
+  if (
+    key === 'catalog' ||
+    key === 'overrides' ||
+    key === 'permissions' ||
+    key === 'patchedDependencies'
+  ) {
     const section = getPackageMapSection(key, value)
     for (const [field, option] of Object.entries(section ?? {})) {
       const selector = `${key}.${field}`
@@ -179,21 +185,27 @@ function assertIncludeSelectors(
       'include requires a setting list; only local YAML sources accept a wildcard.',
     )
   }
+  const supportsPatches = supportsMinimumVersion(
+    target.version,
+    PNPM_V12_30_MINIMUM_VERSION,
+  )
   const seen = new Set<string>()
   for (const selector of selectors) {
     const catalog =
       selector.startsWith('catalogs.') && selector.length > 'catalogs.'.length
     const groupedOption =
       GROUPED_OPTION_SLOTS.has(selector) &&
-      supportsMinimumVersion(target.version, PNPM_V12_24_MINIMUM_VERSION)
+      (selector === 'patchedDependencies.unused'
+        ? supportsPatches
+        : supportsMinimumVersion(target.version, PNPM_V12_24_MINIMUM_VERSION))
     if (
       !selector ||
       selector === 'include' ||
-      (!catalog && !groupedOption && selector.includes('.')) ||
       (!catalog &&
         !groupedOption &&
-        !target.workspaceSettings.has(selector) &&
-        !PROJECT_REFUSED_SETTINGS.has(selector))
+        (selector.includes('.') ||
+          (!target.workspaceSettings.has(selector) &&
+            !PROJECT_REFUSED_SETTINGS.has(selector))))
     ) {
       throw new TypeError(
         'include contains an unknown or invalid setting selector.',
@@ -203,7 +215,11 @@ function assertIncludeSelectors(
     if (seen.has(slot)) {
       throw new TypeError('include repeats a setting selector.')
     }
-    if (!local && PACKAGE_REFUSED_SETTINGS.has(slot.slice('setting:'.length))) {
+    if (
+      !local &&
+      (PACKAGE_REFUSED_SETTINGS.has(slot.slice('setting:'.length)) ||
+        (selector === 'patchedDependencies' && !supportsPatches))
+    ) {
       throw new TypeError(
         'include delegates a repository-specific setting to a config dependency.',
       )

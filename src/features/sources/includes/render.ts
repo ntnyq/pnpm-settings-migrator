@@ -19,6 +19,7 @@ import {
   findSettingOwner,
   reserveIncludedSettings,
 } from './ownership'
+import { assertCombinedPatchSelectors } from './patches'
 import { rebaseIncludedSettings } from './paths'
 import { assertSingleDefaultCatalog, settingEntries } from './selectors'
 
@@ -162,6 +163,7 @@ function prepareDestinations(
       destinations.set(original, localSettings(workspace, original, final))
     }
   }
+  assertCombinedPatchSelectors(check.files)
   const declared: unknown = settings.configDependencies
   for (const file of workspace.files.filter(entry => entry.readonly)) {
     if (!isPlainObject(declared) || !Object.hasOwn(declared, file.source)) {
