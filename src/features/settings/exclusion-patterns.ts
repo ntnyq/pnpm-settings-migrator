@@ -1,5 +1,9 @@
 import { isArray, isString } from '@ntnyq/utils'
-import { PNPM_V12_26_MINIMUM_VERSION } from '../../constants'
+import { valid } from 'semver'
+import {
+  PNPM_V12_26_MINIMUM_VERSION,
+  PNPM_V12_30_MINIMUM_VERSION,
+} from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import {
   parsePnpmVersion,
@@ -39,6 +43,15 @@ export function hasIncompatibleVersionedExclusions(
       return false
     }
     const name = entry.slice(0, versionStart)
+    if (
+      supportsMinimumVersion(target.version, PNPM_V12_30_MINIMUM_VERSION) &&
+      entry
+        .slice(versionStart + 1)
+        .split('||')
+        .some(version => !valid(version.trim()))
+    ) {
+      return true
+    }
     if (!/[*?]/u.test(name)) {
       return false
     }

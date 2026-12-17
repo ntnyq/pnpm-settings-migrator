@@ -49,15 +49,29 @@ export function mergeIncludedWorkspace(
  */
 export async function normalizeIncludedWorkspace(
   workspace: IncludedWorkspace,
-  options: NormalizeSettingsOptions,
+  options: NormalizeSettingsOptions & { retainLegacyPatchFlag: boolean },
 ): Promise<NormalizedSettingsResult> {
-  if (workspace.include === undefined) {
+  if (workspace.include === undefined && !options.retainLegacyPatchFlag) {
     return normalizeIncomingSettings(workspace.value, options)
   }
   const writable = selectOwnedSettings(workspace, workspace.value, false)
   const before = structuredClone(writable)
   const readonly = selectOwnedSettings(workspace, workspace.value, true)
   const result = await normalizeIncomingSettings(writable, options)
+  if (
+    Object.hasOwn(before, 'allowNonAppliedPatches') &&
+    options.retainLegacyPatchFlag
+  ) {
+    writable.allowNonAppliedPatches = before.allowNonAppliedPatches
+    if (Object.hasOwn(before, 'allowUnusedPatches')) {
+      writable.allowUnusedPatches = before.allowUnusedPatches
+    } else {
+      delete writable.allowUnusedPatches
+    }
+    result.warnings.push(
+      'Kept workspace setting allowNonAppliedPatches because a read-only config package may control allowUnusedPatches.',
+    )
+  }
   const normalized = selectOwnedSettings(workspace, writable, false)
   const borrowedReplacements = selectOwnedSettings(workspace, writable, true)
   for (const [key, value] of Object.entries(before)) {

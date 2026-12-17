@@ -13,7 +13,12 @@ import {
   ORDERED_FILTER_SETTINGS,
 } from '../constants'
 import type { PnpmWorkspace, MergeStrategy } from '../types'
-import { getPackageMapSection, PACKAGE_MAP_MARKERS } from './package-maps'
+import {
+  getPackageMapSection,
+  PACKAGE_MAP_MARKERS,
+  preparePackageMaps,
+  samePatchPath,
+} from './package-maps'
 import { keepsOverrideOrder, isSameSetting } from './setting-value'
 
 /**
@@ -220,24 +225,11 @@ export function mergeByStrategy(
   additions: PnpmWorkspace,
   strategy: MergeStrategy,
 ): PnpmWorkspace {
-  let existing = workspace
-  let incoming = additions
-  for (const key of ['catalog', 'overrides', 'permissions'] as const) {
-    const first = workspace[key]
-    const second = additions[key]
-    if (isPlainObject(first) && isPlainObject(second)) {
-      const marker = PACKAGE_MAP_MARKERS[key]
-      const firstSection = getPackageMapSection(key, first)
-      const secondSection = getPackageMapSection(key, second)
-      if (firstSection && !secondSection) {
-        incoming = incoming === additions ? { ...additions } : incoming
-        Reflect.set(incoming, key, { [marker]: second })
-      } else if (secondSection && !firstSection) {
-        existing = existing === workspace ? { ...workspace } : existing
-        Reflect.set(existing, key, { [marker]: first })
-      }
-    }
-  }
+  const { existing, incoming } = preparePackageMaps(
+    workspace,
+    additions,
+    strategy,
+  )
   const existingLinker = existing.nodeLinker
   const incomingLinker = incoming.nodeLinker
   // Linker options belong to their selected type and cannot be combined.
@@ -294,6 +286,26 @@ export function mergeByStrategy(
 }
 
 /**
+ * Match a patch path against a flat entry, detailed entry, or path field.
+ *
+ * @param actual - Stored field or patch rule
+ * @param expected - Source value
+ * @param path - Setting path used to identify patch fields
+ * @returns Whether both values name the same patch file
+ */
+function containsPatchPath(
+  actual: unknown,
+  expected: unknown,
+  path: readonly string[],
+): boolean {
+  if (path[0] !== 'patchedDependencies' || typeof expected !== 'string') {
+    return false
+  }
+  const actualPath = isPlainObject(actual) ? actual.path : actual
+  return typeof actualPath === 'string' && samePatchPath(actualPath, expected)
+}
+
+/**
  * Check migrated values while retaining context for ordered nested lists.
  *
  * @param actual - Value stored in the final destination
@@ -308,6 +320,9 @@ function containsValue(
   path: readonly string[],
 ): boolean {
   const key = path.at(-1)
+  if (containsPatchPath(actual, expected, path)) {
+    return true
+  }
   if (isArray(actual) && isArray(expected)) {
     if (isOrderedReleaseToolList(path)) {
       return expected.length === 0
@@ -372,7 +387,10 @@ export function containsMigratedValue(
   key?: string,
 ): boolean {
   if (
-    (key === 'catalog' || key === 'overrides' || key === 'permissions') &&
+    (key === 'catalog' ||
+      key === 'overrides' ||
+      key === 'permissions' ||
+      key === 'patchedDependencies') &&
     isPlainObject(actual) &&
     isPlainObject(expected)
   ) {
@@ -392,7 +410,7 @@ export function containsMigratedValue(
         containsValue(
           actualSection ?? { [marker]: actual },
           expectedSection ?? { [marker]: expected },
-          [],
+          [key],
         )
       )
     }

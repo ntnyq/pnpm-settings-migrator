@@ -27,6 +27,14 @@ export interface WorkspaceSettingsFile {
    */
   slots?: string[]
   /**
+   * Package patch slots may also be defined locally starting with 12.30.
+   */
+  sharedPatches?: boolean
+  /**
+   * Config dependency declaration used to look up this package.
+   */
+  packageVersion?: unknown
+  /**
    * Parsed file and formatting metadata, absent for unavailable packages.
    */
   parsed?: ParsedPnpmWorkspace

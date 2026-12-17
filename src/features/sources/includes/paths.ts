@@ -155,7 +155,13 @@ export function rebaseIncludedSettings(
           /[/\\]/u.test(entry) ? path(entry) : entry,
         )
       } else if (key === 'patchedDependencies') {
-        result = mapValues(value, entry => mapStrings(entry, path))
+        const section = getPackageMapSection(key, value)
+        const rules = mapValues(section?.rules ?? value, entry =>
+          isPlainObject(entry) && isString(entry.path)
+            ? { ...entry, path: path(entry.path) }
+            : mapStrings(entry, path),
+        )
+        result = section ? { ...section, rules } : rules
       } else if (key === 'catalog') {
         const section = getPackageMapSection(key, value)
         result = section

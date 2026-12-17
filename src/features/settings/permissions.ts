@@ -1,7 +1,9 @@
-import { isArray, isBoolean, isString } from '@ntnyq/utils'
+import { isArray, isBoolean, isString, isPlainObject } from '@ntnyq/utils'
+import { valid } from 'semver'
 import {
   PNPM_V12_18_MINIMUM_VERSION,
   PNPM_V12_24_MINIMUM_VERSION,
+  PNPM_V12_30_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { getPackageMapSection } from '../../utils/package-maps'
@@ -44,6 +46,59 @@ function hasInvalidPackagePermissions(
 }
 
 /**
+ * Remove balanced peer and patch groups from the end of a dependency path.
+ *
+ * @param value - A single version or dependency path suffix
+ * @returns Version text with only complete trailing groups removed
+ */
+function stripDependencyGroups(value: string): string {
+  let end = value.length
+  let depth = 0
+  for (let index = end - 1; index >= 0; index--) {
+    if (value[index] === ')') {
+      depth++
+    } else if (depth === 0) {
+      break
+    } else if (value[index] === '(') {
+      depth--
+      if (depth === 0) {
+        end = index
+      }
+    }
+  }
+  return value.slice(0, end)
+}
+
+/**
+ * Check exact version unions while leaving dependency paths and Git specs alone.
+ *
+ * @param rules - Build decisions or permission rules by package
+ * @param target - Release controlling exact version validation
+ * @returns Whether a version union cannot be parsed by pnpm
+ */
+function hasInvalidPermissionSelectors(
+  rules: object,
+  target: ResolvedPnpmTarget,
+): boolean {
+  if (!supportsMinimumVersion(target.version, PNPM_V12_30_MINIMUM_VERSION)) {
+    return false
+  }
+  return Object.keys(rules).some(selector => {
+    const delimiter = selector.indexOf('@', 1)
+    if (delimiter < 0) {
+      return false
+    }
+    const suffix = selector.slice(delimiter + 1)
+    if (!suffix.includes('||') && /[:/#]/u.test(suffix)) {
+      return false
+    }
+    return suffix
+      .split('||')
+      .some(version => !valid(stripDependencyGroups(version.trim())))
+  })
+}
+
+/**
  * Validate permissions and skill directories introduced in pnpm 12.11.
  * Preserve an entire object when a nested value is invalid or ignored upstream.
  *
@@ -58,6 +113,9 @@ export function hasInvalidPermissionSettings(
   value: unknown,
   target: ResolvedPnpmTarget,
 ): boolean {
+  if (key === 'allowBuilds' && isPlainObject(value)) {
+    return hasInvalidPermissionSelectors(value, target)
+  }
   if (!['permissions', 'skills'].includes(key) || value === null) {
     return false
   }
@@ -83,17 +141,27 @@ export function hasInvalidPermissionSettings(
       return true
     }
     const rules = section ? (section.rules as Record<string, unknown>) : value
-    return Object.values(rules).some(entry =>
-      hasInvalidPackagePermissions(entry, target),
+    return (
+      hasInvalidPermissionSelectors(rules, target) ||
+      Object.values(rules).some(entry =>
+        hasInvalidPackagePermissions(entry, target),
+      )
     )
   }
-  if (Object.keys(value).some(field => field !== 'dirs')) {
-    return true
-  }
-  const dirs: unknown = Reflect.get(value, 'dirs')
-  return (
-    Object.hasOwn(value, 'dirs') &&
-    dirs !== null &&
-    (!isArray(dirs) || !dirs.every(isString))
+  const restricted = supportsMinimumVersion(
+    target.version,
+    PNPM_V12_30_MINIMUM_VERSION,
   )
+  return Object.entries(value).some(([field, entry]) => {
+    if (field === 'gitignore' && restricted) {
+      return entry !== null && !isBoolean(entry)
+    }
+    return (
+      field !== 'dirs' ||
+      (entry !== null &&
+        (!isArray(entry) ||
+          !entry.every(isString) ||
+          (restricted && entry.length > 0)))
+    )
+  })
 }

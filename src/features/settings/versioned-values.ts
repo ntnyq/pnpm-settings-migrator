@@ -16,6 +16,7 @@ import type { ResolvedPnpmTarget } from '../../types'
 import { supportsMinimumVersion } from '../compatibility/version'
 import { hasIncompatibleVersionedExclusions } from './exclusion-patterns'
 import { hasIncompatibleOverrides } from './overrides'
+import { hasInvalidPatches } from './patches'
 import { hasInvalidPermissionSettings } from './permissions'
 import { hasIncompatibleV11SettingValue } from './pnpm-v11-values'
 import { hasInvalidV12MappingEntries } from './pnpm-v12-mappings'
@@ -132,6 +133,9 @@ function hasInvalidReleaseValue(
   value: unknown,
   target: ResolvedPnpmTarget,
 ): boolean {
+  if (key === 'patchedDependencies') {
+    return hasInvalidPatches(value, target)
+  }
   if (hasInvalidVersionedScalarValue(key, value, target)) {
     return true
   }
@@ -157,17 +161,6 @@ function hasInvalidReleaseValue(
     supportsMinimumVersion(target.version, PNPM_V11_28_1_MINIMUM_VERSION)
   ) {
     return !isArray(value) || value.some(entry => !isString(entry) || !entry)
-  }
-  if (
-    key === 'patchedDependencies' &&
-    supportsMinimumVersion(target.version, PNPM_V11_28_1_MINIMUM_VERSION)
-  ) {
-    return (
-      !value ||
-      typeof value !== 'object' ||
-      isArray(value) ||
-      !Object.values(value).every(isString)
-    )
   }
   return false
 }
