@@ -17,6 +17,7 @@ import {
   parsePnpmVersion,
   supportsMinimumVersion,
 } from '../src/features/compatibility/version'
+import { githubReleaseInstallEnv } from './verify-pnpm-release-assets-env'
 
 type Run = (args: string[]) => Promise<{ stdout: string; stderr: string }>
 
@@ -234,7 +235,10 @@ export async function verifyPnpm12_27(
       await verifyInstalledTool(asset, version, args =>
         runPnpm(version, asset, {
           args,
-          env: { GH_TOKEN: undefined, GITHUB_TOKEN: undefined },
+          env:
+            args[0] === 'install'
+              ? githubReleaseInstallEnv()
+              : { GH_TOKEN: undefined, GITHUB_TOKEN: undefined },
         }),
       )
     }

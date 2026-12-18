@@ -10,6 +10,7 @@ import {
   parsePnpmVersion,
   supportsMinimumVersion,
 } from '../src/features/compatibility/version'
+import { githubReleaseInstallEnv } from './verify-pnpm-release-assets-env'
 
 type PnpmCommand = string[] | { args: string[]; env: NodeJS.ProcessEnv }
 interface PnpmOutput {
@@ -117,7 +118,7 @@ export async function verifyPnpm12_29(
   }
   const list = ['config', 'list', '--json']
   const install = ['install', '--no-frozen-lockfile', '--ignore-scripts']
-  const toolEnv = { GH_TOKEN: undefined, GITHUB_TOKEN: undefined }
+  const toolEnv = githubReleaseInstallEnv()
   try {
     await writeFile(
       manifest,

@@ -1,6 +1,6 @@
 ---
 name: bump-pnpm
-description: Audit or update pnpm compatibility in pnpm-settings-migrator. For a full bump, upgrade all dependencies first, verify migration support, merge the PR, and release the next minor version of the migrator locally.
+description: Audit or update pnpm compatibility in pnpm-settings-migrator. Upgrade all dependencies first, verify migration support, merge the PR, and release a patch or minor version locally according to the upstream pnpm change.
 ---
 
 # Bump pnpm
@@ -254,12 +254,22 @@ Report progress and results to the user in their preferred language.
    in recent bumps. Confirm GitHub reports the PR as merged. If review or merge
    is blocked after available recovery steps, report the PR link and the blocker.
 
-## Release the next minor version locally
+## Release the next patch or minor version locally
 
 Only release a full bump after verifying the remote PR is merged into
-`main`. Record the merge commit and derive the next minor of
-`pnpm-settings-migrator` from `package.json#version` at that commit, even for
-a pnpm patch update. For example, `0.27.3` becomes `0.28.0`.
+`main`. Record the merge commit and classify the release using the upstream
+versions covered by the bump:
+
+- Choose **patch** when all compatibility targets stay on their audited
+  major and minor lines. A pnpm update from `12.30.0` to `12.30.1`
+  releases the migrator from `0.28.0` to `0.28.1`.
+- Choose **minor** when any compatibility target crosses a minor or major
+  boundary. A pnpm update from `12.30.1` to `12.31.0` releases the migrator
+  from `0.28.1` to `0.29.0`. A new pnpm major also uses a migrator minor.
+
+For a toolchain-only update, compare the old and new development pins.
+Record the release type with the pending release and derive the next
+migrator version from `package.json#version` at the confirmed merge commit.
 
 1. Fetch the remote base and tags. Check whether a published version already
    includes the merge. If so, report it and stop. If the release commit, tag
@@ -272,9 +282,10 @@ a pnpm patch update. For example, `0.27.3` becomes `0.28.0`.
    the user's work. The installed `bumpp` pushes all local tags.
 3. Run `pnpm install --frozen-lockfile` and `pnpm run release` in an interactive
    terminal. Let `release:check` pass. In `bumpp`, use the arrow keys to select
-   **minor** explicitly. Confirm only when the preview shows the expected
-   version, release commit, `v<version>` tag and push. The current `run-s`
-   script does not forward release flags to `bumpp`.
+   the planned **patch** or **minor** explicitly. Check the preview for the
+   expected version, release commit, `v<version>` tag and push before
+   confirming. The current `run-s` script does not forward release flags
+   to `bumpp`.
 4. Verify the release commit and tag on GitHub. Follow the tag-triggered
    [Release workflow](../../../.github/workflows/release.yml) to completion
    and verify the exact published version on npm. Leave publication to CI.

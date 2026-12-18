@@ -122,6 +122,7 @@ async function runPnpm(
       cwd,
       env: {
         ...process.env,
+        PNPM_COMPAT_GITHUB_TOKEN: undefined,
         ...env,
         CI: 'true',
         NO_COLOR: '1',
