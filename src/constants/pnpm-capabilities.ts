@@ -216,6 +216,12 @@ export const PNPM_V12_29_MINIMUM_VERSION = [12, 29, 0] as const
 export const PNPM_V12_30_MINIMUM_VERSION = [12, 30, 0] as const
 
 /**
+ * Release adding unused rule pruning and restoring project skill directories.
+ */
+// eslint-disable-next-line no-magic-numbers -- Exact release components are capability data.
+export const PNPM_V12_31_MINIMUM_VERSION = [12, 31, 0] as const
+
+/**
  * Non-optional Python arrays that no longer deserialize null from pnpm 12.18.
  */
 export const PNPM_PYTHON_ARRAY_SETTINGS: readonly string[] = [

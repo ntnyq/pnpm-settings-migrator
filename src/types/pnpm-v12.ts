@@ -385,15 +385,16 @@ export interface PnpmPermissionSettings {
    */
   rules: Record<string, PnpmPackagePermissions>
   /**
-   * Policy for permissions with no matching dependency.
+   * Policy for permissions with no matching dependency. Prune requires 12.31+.
    */
-  unused?: 'warn' | 'ignore' | null
+  unused?: 'warn' | 'ignore' | 'prune' | null
 }
 
 /**
- * Handling of patches that match no dependency in pnpm 12.30+.
+ * Handling of patches that match no dependency in pnpm 12.30+. Prune requires
+ * 12.31+ and removes the rule and its patch file during installation.
  */
-export type PnpmUnusedPatchPolicy = 'error' | 'warn' | 'ignore'
+export type PnpmUnusedPatchPolicy = 'error' | 'warn' | 'ignore' | 'prune'
 
 /**
  * Patch path and optional metadata for one package selector.
@@ -432,7 +433,8 @@ export interface PnpmPatchSettings {
  */
 export interface PnpmSkillsSettings {
   /**
-   * An empty list disables linking. Non-empty lists are global only from 12.30.
+   * An empty list disables linking. pnpm 12.30 restricts non-empty lists to
+   * global configuration. pnpm 12.31 restores project lists.
    */
   dirs?: string[] | null
   /**

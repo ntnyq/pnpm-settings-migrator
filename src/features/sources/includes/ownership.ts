@@ -1,10 +1,13 @@
 import { isPlainObject } from '@ntnyq/utils'
+import { PNPM_V12_31_MINIMUM_VERSION } from '../../../constants'
 import type {
   IncludedWorkspace,
   PnpmWorkspace,
+  ResolvedPnpmTarget,
   WorkspaceSettingsFile,
 } from '../../../types'
-import { settingEntries } from './selectors'
+import { supportsMinimumVersion } from '../../compatibility/version'
+import { settingEntries, settingSlot } from './selectors'
 
 /**
  * Find a slot's owner, including reservations of every named catalog.
@@ -88,10 +91,33 @@ export function reserveIncludedSettings(workspace: IncludedWorkspace): void {
 }
 
 /**
+ * Identify nested policies covered by delegation of the containing rule map.
+ * @param file - Local or package include defining the setting
+ * @param key - Physical top-level setting name
+ * @param slot - Canonical slot defined by that setting
+ * @returns Whether the delegated rule map also permits this nested policy
+ */
+function hasScopedPolicyDelegation(
+  file: WorkspaceSettingsFile,
+  key: string,
+  slot: string,
+): boolean {
+  const supportsScope = file.readonly
+    ? key === 'patchedDependencies'
+    : key === 'permissions' || key === 'overrides'
+  return (
+    supportsScope &&
+    slot === settingSlot(`${key}.unused`) &&
+    Boolean(file.slots?.includes(settingSlot(key)))
+  )
+}
+
+/**
  * Check one file's definitions and record wildcard ownership.
  *
  * @param workspace - Loaded ownership context
  * @param file - File whose original settings are checked
+ * @param target - pnpm release controlling nested policy delegation
  *
  * @returns Nothing; wildcard definitions are recorded in place
  *
@@ -100,12 +126,18 @@ export function reserveIncludedSettings(workspace: IncludedWorkspace): void {
 export function defineIncludedSettings(
   workspace: IncludedWorkspace,
   file: WorkspaceSettingsFile,
+  target: ResolvedPnpmTarget,
 ): void {
+  const supportsScopedPolicies = supportsMinimumVersion(
+    target.version,
+    PNPM_V12_31_MINIMUM_VERSION,
+  )
   for (const [key, value] of Object.entries(file.parsed?.value ?? {})) {
     for (const [slot] of settingEntries(key, value)) {
       if (
         file.slots &&
-        !file.slots.some(allowed => slotsOverlap(allowed, slot))
+        !file.slots.some(allowed => slotsOverlap(allowed, slot)) &&
+        !(supportsScopedPolicies && hasScopedPolicyDelegation(file, key, slot))
       ) {
         throw new TypeError(
           `include source ${file.source} defines an undelegated setting ${slot}.`,

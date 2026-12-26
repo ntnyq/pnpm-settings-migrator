@@ -1,0 +1,208 @@
+import { describe, expect, it } from 'vitest'
+import { parse, stringify } from 'yaml'
+import { migratePnpmSettings } from '../../../src'
+import type { PnpmWorkspace } from '../../../src'
+import { createTestWorkspace } from '../../helpers'
+
+const targetVersion = '12.31.0'
+const previousVersion = '12.30.1'
+const patch = { path: 'demo.patch', unused: 'prune' } as const
+const permissions = {
+  rules: { demo: { build: false } },
+  unused: 'prune',
+} satisfies PnpmWorkspace['permissions']
+const pruning = {
+  permissions,
+  patchedDependencies: { rules: { demo: patch }, unused: 'prune' },
+}
+
+describe('pnpm 12.31 workspace settings', () => {
+  const {
+    testDir,
+    writePackageJson,
+    writeWorkspaceYaml,
+    writeWorkspaceFile,
+    readWorkspaceFile,
+    readWorkspaceYaml,
+  } = createTestWorkspace('pnpm-12.31')
+  const remaining = async () =>
+    JSON.parse(await readWorkspaceFile('package.json')).pnpm
+
+  it.each([
+    { patchedDependencies: { demo: patch } },
+    { patchedDependencies: { rules: { demo: 'demo.patch' }, unused: 'prune' } },
+    { permissions },
+    { skills: { dirs: ['.claude/skills'], gitignore: false } },
+  ])('gates %j at 12.31', async pnpm => {
+    await writePackageJson({ pnpm: { ...pnpm, saveExact: true } })
+    const before = await migratePnpmSettings({
+      cwd: testDir,
+      targetVersion: previousVersion,
+    })
+
+    expect(before.warnings).not.toHaveLength(0)
+    await expect(remaining()).resolves.toStrictEqual(pnpm)
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      saveExact: true,
+    })
+
+    const after = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
+    expect(after.warnings).toStrictEqual([])
+    await expect(remaining()).resolves.toBeUndefined()
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      ...pnpm,
+      saveExact: true,
+    })
+  })
+
+  it.each([
+    { strategy: 'discard', selected: 'ignore', retained: pruning },
+    { strategy: 'merge', selected: 'ignore', retained: pruning },
+    { strategy: 'overwrite', selected: 'prune', retained: undefined },
+  ] as const)(
+    'applies $strategy to a conflict on the unused policy',
+    async ({ strategy, selected, retained }) => {
+      await writePackageJson({ pnpm: pruning })
+      await writeWorkspaceYaml(
+        stringify({
+          permissions: { ...permissions, unused: 'ignore' },
+          patchedDependencies: {
+            rules: { demo: { ...patch, unused: 'ignore' } },
+            unused: 'ignore',
+          },
+        }),
+      )
+      await migratePnpmSettings({ cwd: testDir, targetVersion, strategy })
+
+      await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+        permissions: { ...permissions, unused: selected },
+        patchedDependencies: {
+          rules: { demo: { ...patch, unused: selected } },
+          unused: selected,
+        },
+      })
+      await expect(remaining()).resolves.toStrictEqual(retained)
+    },
+  )
+
+  it('writes nested policies to the local file delegated their maps', async () => {
+    const root = { include: { './policy.yaml': ['permissions', 'overrides'] } }
+    const pnpm = {
+      permissions,
+      overrides: { rules: { demo: '1.0.0' }, unused: 'ignore' },
+    }
+    await writeWorkspaceYaml(stringify(root))
+    await writeWorkspaceFile('policy.yaml', '{}\n')
+    await writePackageJson({ pnpm })
+
+    await migratePnpmSettings({ cwd: testDir, targetVersion })
+
+    await expect(remaining()).resolves.toBeUndefined()
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual(root)
+    expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual(pnpm)
+  })
+
+  it.each([
+    {
+      source: './policy.yaml',
+      settings: {
+        patchedDependencies: {
+          rules: { demo: 'demo.patch' },
+          unused: 'ignore',
+        },
+      },
+      selector: 'patchedDependencies',
+      version: targetVersion,
+    },
+    {
+      source: './policy.yaml',
+      settings: { warnUnusedOverrides: false },
+      selector: 'overrides',
+      version: targetVersion,
+    },
+    {
+      source: './policy.yaml',
+      settings: { permissions: { ...permissions, unused: 'ignore' } },
+      selector: 'permissions',
+      version: previousVersion,
+    },
+    {
+      source: 'policy',
+      settings: { overrides: { rules: { demo: '1.0.0' }, unused: 'ignore' } },
+      selector: 'overrides',
+      version: targetVersion,
+    },
+    {
+      source: 'policy',
+      settings: { allowUnusedPatches: true },
+      selector: 'patchedDependencies',
+      version: targetVersion,
+    },
+  ])(
+    'keeps $selector delegation separate for $source in pnpm $version',
+    async ({ source, settings, selector, version }) => {
+      const directory = 'node_modules/.pnpm-config/policy'
+      const root = stringify({
+        include: { [source]: [selector] },
+        configDependencies: { policy: '1.0.0' },
+      })
+      const pnpm = { saveExact: true }
+      await writeWorkspaceYaml(root)
+      await writePackageJson({ pnpm })
+      await writeWorkspaceFile(
+        `${directory}/package.json`,
+        JSON.stringify({ version: '1.0.0', pnpm: { config: 'policy.yaml' } }),
+      )
+      const saved = stringify(settings)
+      await writeWorkspaceFile('policy.yaml', saved)
+      await writeWorkspaceFile(`${directory}/policy.yaml`, saved)
+
+      await expect(
+        migratePnpmSettings({ cwd: testDir, targetVersion: version }),
+      ).rejects.toThrow(/undelegated setting/u)
+      await expect(remaining()).resolves.toStrictEqual(pnpm)
+      await expect(readWorkspaceFile('pnpm-workspace.yaml')).resolves.toBe(root)
+      await expect(readWorkspaceFile('policy.yaml')).resolves.toBe(saved)
+      await expect(readWorkspaceFile(`${directory}/policy.yaml`)).resolves.toBe(
+        saved,
+      )
+    },
+  )
+
+  it('keeps package patch policies scoped and skips non-empty package skill directories', async () => {
+    const directory = 'node_modules/.pnpm-config/policy'
+    const saved = stringify({
+      patchedDependencies: { rules: { demo: 'demo.patch' }, unused: 'ignore' },
+      skills: { dirs: ['.claude/skills'], gitignore: false },
+    })
+    await writeWorkspaceFile(
+      `${directory}/package.json`,
+      JSON.stringify({ version: '1.0.0', pnpm: { config: 'policy.yaml' } }),
+    )
+    await writeWorkspaceFile(`${directory}/policy.yaml`, saved)
+    await writeWorkspaceFile(`${directory}/demo.patch`, '')
+    const root = {
+      include: { policy: ['patchedDependencies', 'skills'] },
+      configDependencies: { policy: '1.0.0' },
+    }
+    await writeWorkspaceYaml(stringify(root))
+    const pnpm = {
+      allowUnusedPatches: false,
+      patchedDependencies: { other: 'other.patch' },
+    }
+    await writePackageJson({ pnpm })
+
+    const result = await migratePnpmSettings({ cwd: testDir, targetVersion })
+
+    expect(result.warnings).toStrictEqual([])
+    await expect(remaining()).resolves.toBeUndefined()
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      ...root,
+      ...pnpm,
+    })
+    await expect(readWorkspaceFile(`${directory}/policy.yaml`)).resolves.toBe(
+      saved,
+    )
+  })
+})

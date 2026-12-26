@@ -68,11 +68,16 @@ unconfirmed targets keep the conservative base schema. Defaults are not inserted
 - [12.28](v12/12.28.md)
 - [12.29](v12/12.29.md)
 - [12.30](v12/12.30.md)
+- [12.31](v12/12.31.md)
 
 ## Historical compatibility verification
 
 The current migration targets are v11 and v12. The pnpm 10 notes record
 previous behavior for [10.26](v10/10.26.md) and [10.34](v10/10.34.md).
+
+The [December 26 audit](../research/pnpm-settings-bump-2026-12-26.md) covers
+12.30.1 → 12.31.0. Native checks passed locally on **11.29.1, 12.30.0,
+12.30.1 and 12.31.0**.
 
 The [December 18 audit](../research/pnpm-settings-bump-2026-12-18.md) covers
 12.30.0 → 12.30.1. The workspace settings contract is unchanged. Native

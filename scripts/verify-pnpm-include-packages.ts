@@ -17,7 +17,10 @@ import process from 'node:process'
 import { promisify } from 'node:util'
 import { parse, stringify } from 'yaml'
 import { migratePnpmSettings } from '../src'
-import { PNPM_V12_30_MINIMUM_VERSION } from '../src/constants'
+import {
+  PNPM_V12_30_MINIMUM_VERSION,
+  PNPM_V12_31_MINIMUM_VERSION,
+} from '../src/constants'
 import {
   parsePnpmVersion,
   supportsMinimumVersion,
@@ -213,9 +216,11 @@ export async function verifyIncludedConfigDependency(
   const cwd = await mkdtemp(join(tmpdir(), 'pnpm-include-packages-'))
   const server = createServer()
   try {
-    const patches = supportsMinimumVersion(
-      parsePnpmVersion(version),
-      PNPM_V12_30_MINIMUM_VERSION,
+    const target = parsePnpmVersion(version)
+    const patches = supportsMinimumVersion(target, PNPM_V12_30_MINIMUM_VERSION)
+    const scopedPolicy = supportsMinimumVersion(
+      target,
+      PNPM_V12_31_MINIMUM_VERSION,
     )
     const tarballs = await packFixtures(cwd, patches)
     let registry = ''
@@ -261,9 +266,8 @@ export async function verifyIncludedConfigDependency(
       'fixture-include-policy': [
         'saveExact',
         'catalogs.policy',
-        ...(patches
-          ? ['patchedDependencies', 'patchedDependencies.unused']
-          : []),
+        ...(patches ? ['patchedDependencies'] : []),
+        ...(patches && !scopedPolicy ? ['patchedDependencies.unused'] : []),
       ],
     }
     const root = {

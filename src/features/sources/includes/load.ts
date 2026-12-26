@@ -11,6 +11,7 @@ import {
 import {
   PNPM_V12_15_MINIMUM_VERSION,
   PNPM_V12_30_MINIMUM_VERSION,
+  PNPM_V12_31_MINIMUM_VERSION,
 } from '../../../constants'
 import type {
   IncludedWorkspace,
@@ -206,13 +207,25 @@ function applyIncludedFile(
     )
   }
   assertCompatibleWorkspaceDocument(parsed, target)
-  defineIncludedSettings(workspace, file)
+  defineIncludedSettings(workspace, file, target)
   const { $schema: _schema, ...values } = settings
   // Package patches are overlaid by pnpm itself. Keep them in their original
   // file so that migration cannot copy package paths or defaults into the root.
   if (file.sharedPatches) {
     delete values.patchedDependencies
     delete values.allowUnusedPatches
+  }
+  if (
+    file.readonly &&
+    supportsMinimumVersion(target.version, PNPM_V12_31_MINIMUM_VERSION) &&
+    values.skills?.dirs?.length
+  ) {
+    const { dirs: _dirs, ...skills } = values.skills
+    if (skills.gitignore === undefined || skills.gitignore === null) {
+      delete values.skills
+    } else {
+      values.skills = skills
+    }
   }
   workspace.value = mergeIncludedValues(
     workspace.value,
@@ -289,7 +302,7 @@ export async function readIncludedWorkspace(options: {
   }
   const writableFiles = await readLocalIncludes(workspace)
   reserveIncludedSettings(workspace)
-  defineIncludedSettings(workspace, workspace.files[0]!)
+  defineIncludedSettings(workspace, workspace.files[0]!, target)
   for (const file of workspace.files
     .slice(1)
     .filter(entry => !entry.readonly)) {
