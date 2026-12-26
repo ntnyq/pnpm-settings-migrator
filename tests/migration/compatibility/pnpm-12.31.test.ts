@@ -104,45 +104,120 @@ describe('pnpm 12.31 workspace settings', () => {
     expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual(pnpm)
   })
 
-  it('retries a policy and its delegation after the root write fails', async () => {
-    const previousRoot = { include: { './policy.yaml': ['saveExact'] } }
-    const include = { './policy.yaml': ['saveExact', 'permissions'] }
-    const pnpm = { include, permissions }
+  it.each([
+    { scenario: 'with local settings', rootSettings: {}, packageIncludes: {} },
+    {
+      scenario: 'with an unavailable config package already delegated patches',
+      rootSettings: {
+        configDependencies: { 'patch-policy': '1.0.0' },
+        patchedDependencies: { existing: 'patches/existing.patch' },
+      },
+      packageIncludes: { 'patch-policy': ['patchedDependencies'] },
+    },
+  ])(
+    'retries interrupted local policies $scenario',
+    async ({ rootSettings, packageIncludes }) => {
+      const previousRoot = {
+        ...rootSettings,
+        include: { ...packageIncludes, './policy.yaml': ['saveExact'] },
+      }
+      const include = {
+        ...packageIncludes,
+        './policy.yaml': ['saveExact', 'permissions'],
+      }
+      const pnpm = { include, permissions }
+      const options = {
+        cwd: testDir,
+        targetVersion,
+        strategy: 'overwrite',
+      } as const
+      await writeWorkspaceYaml(stringify(previousRoot))
+      await writeWorkspaceFile('policy.yaml', 'saveExact: true\n')
+      await writePackageJson({ pnpm })
+      const write = fsUtils.fsWriteFileIfChanged
+      const spy = vi
+        .spyOn(fsUtils, 'fsWriteFileIfChanged')
+        .mockImplementationOnce(write)
+        .mockRejectedValueOnce(new Error('root write failed'))
+      try {
+        await expect(migratePnpmSettings(options)).rejects.toThrow(
+          'root write failed',
+        )
+        await expect(readWorkspaceYaml()).resolves.toStrictEqual(previousRoot)
+        await expect(remaining()).resolves.toStrictEqual(pnpm)
+        expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual({
+          permissions,
+          saveExact: true,
+        })
+      } finally {
+        spy.mockRestore()
+      }
+
+      const recovered = await migratePnpmSettings(options)
+
+      expect(
+        recovered.settingsChanges.map(change => change.key).sort(),
+      ).toStrictEqual(['include', 'permissions'])
+      await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+        ...rootSettings,
+        include,
+      })
+      await expect(remaining()).resolves.toBeUndefined()
+      expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual({
+        permissions,
+        saveExact: true,
+      })
+    },
+  )
+
+  it('retains interrupted writes until a newly delegated patch package is available', async () => {
+    const original = {
+      include: { './policy.yaml': ['saveExact'] },
+      patchedDependencies: { existing: 'patches/existing.patch' },
+    }
+    const pnpm = {
+      configDependencies: { 'patch-policy': '1.0.0' },
+      include: {
+        './policy.yaml': ['saveExact', 'permissions'],
+        'patch-policy': ['patchedDependencies'],
+      },
+      permissions,
+    }
     const options = {
       cwd: testDir,
       targetVersion,
       strategy: 'overwrite',
     } as const
-    await writeWorkspaceYaml(stringify(previousRoot))
-    await writeWorkspaceFile('policy.yaml', 'saveExact: true\n')
+    const policy = stringify({ saveExact: true, permissions })
+    await writeWorkspaceYaml(stringify(original))
+    await writeWorkspaceFile('policy.yaml', policy)
     await writePackageJson({ pnpm })
-    const write = fsUtils.fsWriteFileIfChanged
-    const spy = vi
-      .spyOn(fsUtils, 'fsWriteFileIfChanged')
-      .mockImplementationOnce(write)
-      .mockRejectedValueOnce(new Error('root write failed'))
-    try {
-      await expect(migratePnpmSettings(options)).rejects.toThrow(
-        'root write failed',
-      )
-      await expect(readWorkspaceYaml()).resolves.toStrictEqual(previousRoot)
-      await expect(remaining()).resolves.toStrictEqual(pnpm)
-      expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual({
-        permissions,
-        saveExact: true,
-      })
-    } finally {
-      spy.mockRestore()
-    }
 
-    await migratePnpmSettings(options)
+    await expect(migratePnpmSettings(options)).rejects.toThrow(
+      /Install the declared config dependency/u,
+    )
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual(original)
+    await expect(readWorkspaceFile('policy.yaml')).resolves.toBe(policy)
+    await expect(remaining()).resolves.toStrictEqual(pnpm)
 
-    await expect(readWorkspaceYaml()).resolves.toStrictEqual({ include })
-    await expect(remaining()).resolves.toBeUndefined()
-    expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual({
-      permissions,
-      saveExact: true,
+    const directory = 'node_modules/.pnpm-config/patch-policy'
+    await writeWorkspaceFile(
+      `${directory}/package.json`,
+      JSON.stringify({ version: '1.0.0', pnpm: { config: 'policy.yaml' } }),
+    )
+    await writeWorkspaceFile(`${directory}/policy.yaml`, '{}\n')
+    const recovered = await migratePnpmSettings(options)
+
+    expect(recovered.settingsChanges.map(change => change.key)).not.toContain(
+      'saveExact',
+    )
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({
+      ...original,
+      include: pnpm.include,
+      configDependencies: pnpm.configDependencies,
     })
+    await expect(readWorkspaceFile('policy.yaml')).resolves.toBe(policy)
+    await expect(remaining()).resolves.toBeUndefined()
   })
 
   it.each([

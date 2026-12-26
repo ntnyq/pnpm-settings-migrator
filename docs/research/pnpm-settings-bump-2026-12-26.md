@@ -49,10 +49,11 @@ use existing workspace keys or CLI options and add no migration fields.
   12.30.1 pin. `pnpm outdated` reported no remaining updates.
 - Added local and package include fixtures, version boundary regressions, and
   real installation checks for pruning and skill directories. The CI
-  compatibility matrix includes 12.31.0. A regression test retries a migrated
-  local policy when its write succeeded and the root delegation write failed.
+  compatibility matrix includes 12.31.0. Recovery tests preserve the previous
+  effective settings in the change report and cover unavailable config packages
+  when a local policy was written before its root delegation.
 - `pnpm run release:check` passed lint, formatting, type checking, and all
-  2,852 tests. `pnpm run build` built the library, CLI, and declarations.
+  2,854 tests. `pnpm run build` built the library, CLI, and declarations.
 - `pnpm run test:compatibility -- 11.29.1 12.30.0 12.30.1 12.31.0` passed
   on macOS ARM64 with Node 26.15.1 and isolated pnpm configuration. The
   12.31 fixtures cover configuration reads, scoped policies, pruning, skill

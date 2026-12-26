@@ -12,7 +12,6 @@ import type {
 import { fsWriteFileIfChanged } from '../../utils/fs'
 import { mergeByStrategy } from '../../utils/merge'
 import { readIncludedWorkspace } from '../sources/includes/load'
-import { UndelegatedSettingError } from '../sources/includes/ownership'
 import {
   hasConfigPackagePatchFlag,
   hasPatchRules,
@@ -79,30 +78,24 @@ function hasExistingPatchDelegation(
 }
 
 /**
- * Read the previous effective settings for the change report.
- * @param options - Root and target with the existing on-disk delegation
- * @param proposed - Workspace already validated with the proposed delegation
- * @returns Existing workspace, or undefined when only the root is usable
+ * Detect changes that require inspecting every delegated config package.
+ * @param packages - Packages that supply or may supply patches
+ * @param original - Previous grants and effective patch map
+ * @param proposed - Proposed grants and effective patch map
+ * @returns Whether patch decisions depend on a new or changed source
  */
-async function readPreviousWorkspace(
-  options: Parameters<typeof readIncludedWorkspace>[0],
+function hasChangedPatchDelegation(
+  packages: WorkspaceSettingsFile[],
+  original: IncludedWorkspace,
   proposed: IncludedWorkspace,
-): Promise<IncludedWorkspace | undefined> {
-  try {
-    return await readIncludedWorkspace(options)
-  } catch (error) {
-    // A local write can land before its new delegation reaches the root.
-    // The proposed workspace has already validated that same local file.
-    if (
-      !(error instanceof UndelegatedSettingError) ||
-      !proposed.files.some(
-        file => !file.readonly && file.source === error.source,
-      )
-    ) {
-      throw error
-    }
-    return undefined
-  }
+): boolean {
+  return (
+    packages.some(file => !hasExistingPatchDelegation(file, original)) ||
+    !isDeepStrictEqual(
+      original.value.patchedDependencies,
+      proposed.value.patchedDependencies,
+    )
+  )
 }
 
 /**
@@ -137,6 +130,13 @@ export async function resolveIncludedMigration(
     strategy: options.strategy,
   })
   let workspace = proposedWorkspace
+  const readPreviousWorkspace = () =>
+    readIncludedWorkspace({
+      root,
+      cwd: options.cwd,
+      target: options.target,
+      validatedProposal: proposedWorkspace,
+    })
   const packages = patchPackages(workspace)
   const unavailable = packages.filter(file => !file.parsed)
   let original: IncludedWorkspace | undefined = undefined
@@ -145,19 +145,15 @@ export async function resolveIncludedMigration(
     unavailable.length &&
     (hasPatchRules(workspace.value) || packages.length > 1)
   ) {
-    const current = await readIncludedWorkspace({
-      root,
-      cwd: options.cwd,
-      target: options.target,
-    })
+    const current = await readPreviousWorkspace()
     original = current
-    deferDelegation =
-      packages.some(file => !hasExistingPatchDelegation(file, current)) ||
-      !isDeepStrictEqual(
-        current.value.patchedDependencies,
-        workspace.value.patchedDependencies,
-      )
+    deferDelegation = hasChangedPatchDelegation(packages, current, workspace)
     if (deferDelegation) {
+      if (current.hasPendingLocalSettings) {
+        throw new TypeError(
+          'Install the declared config dependency so its patches can be checked before resuming pending include writes.',
+        )
+      }
       workspace = current
     }
   }
@@ -213,14 +209,7 @@ export async function resolveIncludedMigration(
     ) {
       beforeWorkspace = workspace
     } else if (root.value.include !== undefined) {
-      beforeWorkspace = await readPreviousWorkspace(
-        {
-          root,
-          cwd: options.cwd,
-          target: options.target,
-        },
-        workspace,
-      )
+      beforeWorkspace = await readPreviousWorkspace()
     }
   }
   const before = beforeWorkspace
