@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parse, stringify } from 'yaml'
 import { migratePnpmSettings } from '../../../src'
 import type { PnpmWorkspace } from '../../../src'
+import * as fsUtils from '../../../src/utils/fs'
 import { createTestWorkspace } from '../../helpers'
 
 const targetVersion = '12.31.0'
@@ -101,6 +102,47 @@ describe('pnpm 12.31 workspace settings', () => {
     await expect(remaining()).resolves.toBeUndefined()
     await expect(readWorkspaceYaml()).resolves.toStrictEqual(root)
     expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual(pnpm)
+  })
+
+  it('retries a policy and its delegation after the root write fails', async () => {
+    const previousRoot = { include: { './policy.yaml': ['saveExact'] } }
+    const include = { './policy.yaml': ['saveExact', 'permissions'] }
+    const pnpm = { include, permissions }
+    const options = {
+      cwd: testDir,
+      targetVersion,
+      strategy: 'overwrite',
+    } as const
+    await writeWorkspaceYaml(stringify(previousRoot))
+    await writeWorkspaceFile('policy.yaml', 'saveExact: true\n')
+    await writePackageJson({ pnpm })
+    const write = fsUtils.fsWriteFileIfChanged
+    const spy = vi
+      .spyOn(fsUtils, 'fsWriteFileIfChanged')
+      .mockImplementationOnce(write)
+      .mockRejectedValueOnce(new Error('root write failed'))
+    try {
+      await expect(migratePnpmSettings(options)).rejects.toThrow(
+        'root write failed',
+      )
+      await expect(readWorkspaceYaml()).resolves.toStrictEqual(previousRoot)
+      await expect(remaining()).resolves.toStrictEqual(pnpm)
+      expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual({
+        permissions,
+        saveExact: true,
+      })
+    } finally {
+      spy.mockRestore()
+    }
+
+    await migratePnpmSettings(options)
+
+    await expect(readWorkspaceYaml()).resolves.toStrictEqual({ include })
+    await expect(remaining()).resolves.toBeUndefined()
+    expect(parse(await readWorkspaceFile('policy.yaml'))).toStrictEqual({
+      permissions,
+      saveExact: true,
+    })
   })
 
   it.each([

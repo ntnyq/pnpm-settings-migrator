@@ -10,6 +10,22 @@ import { supportsMinimumVersion } from '../../compatibility/version'
 import { settingEntries, settingSlot } from './selectors'
 
 /**
+ * A physical include contains a setting outside its current delegation.
+ */
+export class UndelegatedSettingError extends TypeError {
+  public readonly source: string
+
+  /**
+   * @param source - Include file or config dependency declaring the setting
+   * @param slot - Canonical setting slot requiring delegation
+   */
+  public constructor(source: string, slot: string) {
+    super(`include source ${source} defines an undelegated setting ${slot}.`)
+    this.source = source
+  }
+}
+
+/**
  * Find a slot's owner, including reservations of every named catalog.
  *
  * @param workspace - Loaded ownership context
@@ -139,9 +155,7 @@ export function defineIncludedSettings(
         !file.slots.some(allowed => slotsOverlap(allowed, slot)) &&
         !(supportsScopedPolicies && hasScopedPolicyDelegation(file, key, slot))
       ) {
-        throw new TypeError(
-          `include source ${file.source} defines an undelegated setting ${slot}.`,
-        )
+        throw new UndelegatedSettingError(file.source, slot)
       }
       if (!isSharedPatch(file, slot)) {
         const existing =

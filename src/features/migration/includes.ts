@@ -12,6 +12,7 @@ import type {
 import { fsWriteFileIfChanged } from '../../utils/fs'
 import { mergeByStrategy } from '../../utils/merge'
 import { readIncludedWorkspace } from '../sources/includes/load'
+import { UndelegatedSettingError } from '../sources/includes/ownership'
 import {
   hasConfigPackagePatchFlag,
   hasPatchRules,
@@ -75,6 +76,33 @@ function hasExistingPatchDelegation(
       existing.slots?.includes('setting:patchedDependencies') &&
       isDeepStrictEqual(existing.packageVersion, file.packageVersion),
   )
+}
+
+/**
+ * Read the previous effective settings for the change report.
+ * @param options - Root and target with the existing on-disk delegation
+ * @param proposed - Workspace already validated with the proposed delegation
+ * @returns Existing workspace, or undefined when only the root is usable
+ */
+async function readPreviousWorkspace(
+  options: Parameters<typeof readIncludedWorkspace>[0],
+  proposed: IncludedWorkspace,
+): Promise<IncludedWorkspace | undefined> {
+  try {
+    return await readIncludedWorkspace(options)
+  } catch (error) {
+    // A local write can land before its new delegation reaches the root.
+    // The proposed workspace has already validated that same local file.
+    if (
+      !(error instanceof UndelegatedSettingError) ||
+      !proposed.files.some(
+        file => !file.readonly && file.source === error.source,
+      )
+    ) {
+      throw error
+    }
+    return undefined
+  }
 }
 
 /**
@@ -185,11 +213,14 @@ export async function resolveIncludedMigration(
     ) {
       beforeWorkspace = workspace
     } else if (root.value.include !== undefined) {
-      beforeWorkspace = await readIncludedWorkspace({
-        root,
-        cwd: options.cwd,
-        target: options.target,
-      })
+      beforeWorkspace = await readPreviousWorkspace(
+        {
+          root,
+          cwd: options.cwd,
+          target: options.target,
+        },
+        workspace,
+      )
     }
   }
   const before = beforeWorkspace
