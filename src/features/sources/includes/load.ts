@@ -11,6 +11,7 @@ import {
 import {
   PNPM_V12_15_MINIMUM_VERSION,
   PNPM_V12_30_MINIMUM_VERSION,
+  PNPM_V12_31_MINIMUM_VERSION,
 } from '../../../constants'
 import type {
   IncludedWorkspace,
@@ -25,7 +26,11 @@ import { mergeByStrategy } from '../../../utils/merge'
 import { supportsMinimumVersion } from '../../compatibility/version'
 import { assertCompatibleWorkspaceSettings } from '../../settings/schema'
 import { assertCompatibleWorkspaceDocument, readPnpmWorkspace } from '../config'
-import { defineIncludedSettings, reserveIncludedSettings } from './ownership'
+import {
+  defineIncludedSettings,
+  reserveIncludedSettings,
+  restorePreviousLocalSettings,
+} from './ownership'
 import {
   assertPackagePatchPaths,
   assertCombinedPatchSelectors,
@@ -140,6 +145,8 @@ async function readPackageEntry(options: {
  * Read all physical local owners and reject duplicate files, including symlinks.
  *
  * @param workspace - Context with root and declared includes
+ * @param target - Target controlling implicit policy delegation
+ * @param proposed - Validated workspace for a previous snapshot
  *
  * @returns Physical identities of all writable destinations
  *
@@ -147,6 +154,8 @@ async function readPackageEntry(options: {
  */
 async function readLocalIncludes(
   workspace: IncludedWorkspace,
+  target: ResolvedPnpmTarget,
+  proposed?: IncludedWorkspace,
 ): Promise<Set<string>> {
   const rootPath = resolve(workspace.cwd, 'pnpm-workspace.yaml')
   const seen = new Set<string>()
@@ -177,6 +186,9 @@ async function readLocalIncludes(
     seen.add(identity)
     file.path = normalize(await realpath(path))
     file.parsed = await readPnpmWorkspace(path, true)
+    if (restorePreviousLocalSettings(file, target, proposed)) {
+      workspace.hasPendingLocalSettings = true
+    }
   }
   return seen
 }
@@ -206,13 +218,25 @@ function applyIncludedFile(
     )
   }
   assertCompatibleWorkspaceDocument(parsed, target)
-  defineIncludedSettings(workspace, file)
+  defineIncludedSettings(workspace, file, target)
   const { $schema: _schema, ...values } = settings
   // Package patches are overlaid by pnpm itself. Keep them in their original
   // file so that migration cannot copy package paths or defaults into the root.
   if (file.sharedPatches) {
     delete values.patchedDependencies
     delete values.allowUnusedPatches
+  }
+  if (
+    file.readonly &&
+    supportsMinimumVersion(target.version, PNPM_V12_31_MINIMUM_VERSION) &&
+    values.skills?.dirs?.length
+  ) {
+    const { dirs: _dirs, ...skills } = values.skills
+    if (skills.gitignore === undefined || skills.gitignore === null) {
+      delete values.skills
+    } else {
+      values.skills = skills
+    }
   }
   workspace.value = mergeIncludedValues(
     workspace.value,
@@ -232,6 +256,7 @@ function applyIncludedFile(
  * @param options.include - Include index after applying the selected strategy
  * @param options.configDependencies - Effective proposed config dependency declarations
  * @param options.strategy - Conflict strategy for declarations owned by local includes
+ * @param options.validatedProposal - Validated workspace for a previous snapshot
  *
  * @returns Effective settings, ownership, and original YAML documents
  *
@@ -244,6 +269,7 @@ export async function readIncludedWorkspace(options: {
   include?: PnpmWorkspace['include']
   configDependencies?: PnpmWorkspace['configDependencies']
   strategy?: MergeStrategy
+  validatedProposal?: IncludedWorkspace
 }): Promise<IncludedWorkspace> {
   const { root, cwd, target } = options
   assertCompatibleWorkspaceDocument(root, target)
@@ -287,9 +313,13 @@ export async function readIncludedWorkspace(options: {
       slots: delegation === '*' ? undefined : delegation.map(settingSlot),
     })
   }
-  const writableFiles = await readLocalIncludes(workspace)
+  const writableFiles = await readLocalIncludes(
+    workspace,
+    target,
+    options.validatedProposal,
+  )
   reserveIncludedSettings(workspace)
-  defineIncludedSettings(workspace, workspace.files[0]!)
+  defineIncludedSettings(workspace, workspace.files[0]!, target)
   for (const file of workspace.files
     .slice(1)
     .filter(entry => !entry.readonly)) {

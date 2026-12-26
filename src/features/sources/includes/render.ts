@@ -158,7 +158,7 @@ function prepareDestinations(
     const final = destinations.get(original)!
     assertCompatibleWorkspaceSettings(final, target)
     file.parsed &&= { ...file.parsed, value: final }
-    defineIncludedSettings(check, file)
+    defineIncludedSettings(check, file, target)
     if (!file.readonly) {
       destinations.set(original, localSettings(workspace, original, final))
     }

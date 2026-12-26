@@ -1,10 +1,14 @@
+import { isDeepStrictEqual } from 'node:util'
 import { isPlainObject } from '@ntnyq/utils'
+import { PNPM_V12_31_MINIMUM_VERSION } from '../../../constants'
 import type {
   IncludedWorkspace,
   PnpmWorkspace,
+  ResolvedPnpmTarget,
   WorkspaceSettingsFile,
 } from '../../../types'
-import { settingEntries } from './selectors'
+import { supportsMinimumVersion } from '../../compatibility/version'
+import { settingEntries, settingSlot } from './selectors'
 
 /**
  * Find a slot's owner, including reservations of every named catalog.
@@ -88,10 +92,135 @@ export function reserveIncludedSettings(workspace: IncludedWorkspace): void {
 }
 
 /**
+ * Identify nested policies covered by delegation of the containing rule map.
+ * @param file - Local or package include defining the setting
+ * @param key - Physical top-level setting name
+ * @param slot - Canonical slot defined by that setting
+ * @returns Whether the delegated rule map also permits this nested policy
+ */
+function hasScopedPolicyDelegation(
+  file: WorkspaceSettingsFile,
+  key: string,
+  slot: string,
+): boolean {
+  const supportsScope = file.readonly
+    ? key === 'patchedDependencies'
+    : key === 'permissions' || key === 'overrides'
+  return (
+    supportsScope &&
+    slot === settingSlot(`${key}.unused`) &&
+    Boolean(file.slots?.includes(settingSlot(key)))
+  )
+}
+
+/**
+ * Check the explicit and implicit permissions of a physical include.
+ * @param file - Include with its declared slots
+ * @param setting - Top-level workspace key and canonical ownership slot
+ * @param supportsScopedPolicies - Whether pnpm recognizes implicit policies
+ * @returns Whether this include may define the slot
+ */
+function permitsSetting(
+  file: WorkspaceSettingsFile,
+  setting: [string, string],
+  supportsScopedPolicies: boolean,
+): boolean {
+  const [key, slot] = setting
+  return (
+    file.slots === undefined ||
+    file.slots.some(allowed => slotsOverlap(allowed, slot)) ||
+    (supportsScopedPolicies && hasScopedPolicyDelegation(file, key, slot))
+  )
+}
+
+/**
+ * Reconstruct this file under the previous delegation after a partial write.
+ * @param file - Local include already validated under the proposed delegation
+ * @param settings - Settings physically present in the file
+ * @param target - Release controlling implicit policy delegation
+ * @returns Only the settings granted by the previous delegation
+ */
+function selectDelegatedSettings(
+  file: WorkspaceSettingsFile,
+  settings: PnpmWorkspace,
+  target: ResolvedPnpmTarget,
+): PnpmWorkspace {
+  const scoped = supportsMinimumVersion(
+    target.version,
+    PNPM_V12_31_MINIMUM_VERSION,
+  )
+  const accepted: [string, unknown][] = []
+  for (const [key, value] of Object.entries(settings)) {
+    const denied = new Set(
+      settingEntries(key, value)
+        .map(([slot]) => slot)
+        .filter(slot => !permitsSetting(file, [key, slot], scoped)),
+    )
+    if (denied.size === 0) {
+      accepted.push([key, value])
+    } else if (key === 'catalogs' && isPlainObject(value)) {
+      const catalogs = Object.entries(value).filter(
+        ([name]) => !denied.has(`catalog:${name}`),
+      )
+      if (catalogs.length) {
+        accepted.push([key, Object.fromEntries(catalogs)])
+      }
+    } else if (!denied.has(settingSlot(key)) && isPlainObject(value)) {
+      // The parent slot is granted, so only a grouped option can be denied.
+      accepted.push([
+        key,
+        Object.fromEntries(
+          Object.entries(value).filter(
+            ([field]) => !denied.has(settingSlot(`${key}.${field}`)),
+          ),
+        ),
+      ])
+    }
+  }
+  return Object.fromEntries(accepted)
+}
+
+/**
+ * Project a partially written include onto its previous slot grants.
+ * @param file - Local file read under the previous include index
+ * @param target - Target controlling implicit policy delegation
+ * @param proposed - Workspace whose new grants and settings were validated
+ * @returns Whether the proposed grants cover settings pending in this file
+ */
+export function restorePreviousLocalSettings(
+  file: WorkspaceSettingsFile,
+  target: ResolvedPnpmTarget,
+  proposed?: IncludedWorkspace,
+): boolean {
+  if (!file.parsed || !proposed) {
+    return false
+  }
+  const validated = proposed.files.find(
+    candidate =>
+      !candidate.readonly &&
+      candidate.source === file.source &&
+      candidate.path === file.path,
+  )
+  if (
+    !validated?.parsed ||
+    !isDeepStrictEqual(file.parsed.value, validated.parsed.value)
+  ) {
+    return false
+  }
+  const before = selectDelegatedSettings(file, file.parsed.value, target)
+  if (isDeepStrictEqual(before, file.parsed.value)) {
+    return false
+  }
+  file.parsed = { ...file.parsed, value: before }
+  return true
+}
+
+/**
  * Check one file's definitions and record wildcard ownership.
  *
  * @param workspace - Loaded ownership context
  * @param file - File whose original settings are checked
+ * @param target - pnpm release controlling nested policy delegation
  *
  * @returns Nothing; wildcard definitions are recorded in place
  *
@@ -100,13 +229,15 @@ export function reserveIncludedSettings(workspace: IncludedWorkspace): void {
 export function defineIncludedSettings(
   workspace: IncludedWorkspace,
   file: WorkspaceSettingsFile,
+  target: ResolvedPnpmTarget,
 ): void {
+  const supportsScopedPolicies = supportsMinimumVersion(
+    target.version,
+    PNPM_V12_31_MINIMUM_VERSION,
+  )
   for (const [key, value] of Object.entries(file.parsed?.value ?? {})) {
     for (const [slot] of settingEntries(key, value)) {
-      if (
-        file.slots &&
-        !file.slots.some(allowed => slotsOverlap(allowed, slot))
-      ) {
+      if (!permitsSetting(file, [key, slot], supportsScopedPolicies)) {
         throw new TypeError(
           `include source ${file.source} defines an undelegated setting ${slot}.`,
         )

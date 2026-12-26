@@ -61,6 +61,10 @@ export interface IncludedWorkspace {
    */
   include?: PnpmIncludeSettings
   /**
+   * A previous snapshot excludes local settings written ahead of their grant.
+   */
+  hasPendingLocalSettings?: boolean
+  /**
    * Merged settings with local paths expressed from the workspace root.
    */
   value: PnpmWorkspace

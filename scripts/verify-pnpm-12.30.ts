@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { migratePnpmSettings } from '../src'
-import { PNPM_V12_30_MINIMUM_VERSION } from '../src/constants'
+import {
+  PNPM_V12_30_MINIMUM_VERSION,
+  PNPM_V12_31_MINIMUM_VERSION,
+} from '../src/constants'
 import {
   parsePnpmVersion,
   supportsMinimumVersion,
@@ -32,6 +35,12 @@ export async function verifyPnpm12_30(
   if (!supported && version !== '12.29.0') {
     return
   }
+  const restrictsProjectDirs =
+    supported &&
+    !supportsMinimumVersion(
+      parsePnpmVersion(version),
+      PNPM_V12_31_MINIMUM_VERSION,
+    )
   const cwd = await mkdtemp(join(tmpdir(), 'pnpm-settings-12.30-'))
   const manifest = join(cwd, 'package.json')
   const workspace = join(cwd, 'pnpm-workspace.yaml')
@@ -111,7 +120,7 @@ export async function verifyPnpm12_30(
     const skills = await run(list)
     assert.deepEqual(
       JSON.parse(skills.stdout).skills?.dirs,
-      supported ? undefined : ['.agents/skills'],
+      restrictsProjectDirs ? undefined : ['.agents/skills'],
     )
     for (const [value, error] of [
       [

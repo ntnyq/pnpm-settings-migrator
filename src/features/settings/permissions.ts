@@ -4,6 +4,7 @@ import {
   PNPM_V12_18_MINIMUM_VERSION,
   PNPM_V12_24_MINIMUM_VERSION,
   PNPM_V12_30_MINIMUM_VERSION,
+  PNPM_V12_31_MINIMUM_VERSION,
 } from '../../constants'
 import type { ResolvedPnpmTarget } from '../../types'
 import { getPackageMapSection } from '../../utils/package-maps'
@@ -122,6 +123,10 @@ export function hasInvalidPermissionSettings(
   if (!value || typeof value !== 'object' || isArray(value)) {
     return true
   }
+  const supportsV12_31 = supportsMinimumVersion(
+    target.version,
+    PNPM_V12_31_MINIMUM_VERSION,
+  )
   if (key === 'permissions') {
     const section = supportsMinimumVersion(
       target.version,
@@ -135,7 +140,10 @@ export function hasInvalidPermissionSettings(
         ([field, entry]) =>
           field !== 'rules' &&
           (field !== 'unused' ||
-            (entry !== null && entry !== 'warn' && entry !== 'ignore')),
+            (entry !== null &&
+              entry !== 'warn' &&
+              entry !== 'ignore' &&
+              !(supportsV12_31 && entry === 'prune'))),
       )
     ) {
       return true
@@ -148,12 +156,12 @@ export function hasInvalidPermissionSettings(
       )
     )
   }
-  const restricted = supportsMinimumVersion(
+  const supportsGitignore = supportsMinimumVersion(
     target.version,
     PNPM_V12_30_MINIMUM_VERSION,
   )
   return Object.entries(value).some(([field, entry]) => {
-    if (field === 'gitignore' && restricted) {
+    if (field === 'gitignore' && supportsGitignore) {
       return entry !== null && !isBoolean(entry)
     }
     return (
@@ -161,7 +169,7 @@ export function hasInvalidPermissionSettings(
       (entry !== null &&
         (!isArray(entry) ||
           !entry.every(isString) ||
-          (restricted && entry.length > 0)))
+          (supportsGitignore && !supportsV12_31 && entry.length > 0)))
     )
   })
 }
