@@ -21,6 +21,7 @@ export const DEFAULT_PNPM_VERSIONS: readonly string[] = [
   '11.28.13',
   '11.29.0',
   '11.29.1',
+  '11.29.2',
   '12.2.1',
   '12.3.4',
   '12.4.0',
