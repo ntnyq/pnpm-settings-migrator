@@ -75,6 +75,10 @@ unconfirmed targets keep the conservative base schema. Defaults are not inserted
 The current migration targets are v11 and v12. The pnpm 10 notes record
 previous behavior for [10.26](v10/10.26.md) and [10.34](v10/10.34.md).
 
+The [December 31 audit](../research/pnpm-settings-bump-2026-12-31.md)
+covers 11.29.1 → 11.29.2. Native checks passed locally on **11.29.1,
+11.29.2 and 12.31.0**.
+
 The [December 26 audit](../research/pnpm-settings-bump-2026-12-26.md) covers
 12.30.1 → 12.31.0. Native checks passed locally on **11.29.1, 12.30.0,
 12.30.1 and 12.31.0**.

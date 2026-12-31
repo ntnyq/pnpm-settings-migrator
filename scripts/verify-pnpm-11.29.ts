@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { parse, stringify } from 'yaml'
 import { migratePnpmSettings } from '../src'
 import { PNPM_V11_29_MINIMUM_VERSION } from '../src/constants'
@@ -9,6 +10,66 @@ import {
   parsePnpmVersion,
   supportsMinimumVersion,
 } from '../src/features/compatibility/version'
+
+/**
+ * Verify strict engine checks after migration of a workspace with a pinned runtime.
+ * @param version - Exact pnpm release on either side of the patch boundary
+ * @param cwd - Isolated workspace with no lockfile
+ * @param run - Exact-release runner bound to the workspace
+ * @returns A promise resolved after the behavior for this release is verified
+ */
+async function verifyPinnedRuntime(
+  version: string,
+  cwd: string,
+  run: (args: string[]) => Promise<{ stdout: string; stderr: string }>,
+): Promise<void> {
+  const runtime = process.versions.node === '24.13.0' ? '22.22.0' : '24.13.0'
+  const manifest = join(cwd, 'package.json')
+  const workspace = join(cwd, 'pnpm-workspace.yaml')
+  const lockPath = join(cwd, 'pnpm-lock.yaml')
+  const app = join(cwd, 'packages/app')
+  const dependencies = { node: `runtime:${runtime}` }
+  await mkdir(app, { recursive: true })
+  await writeFile(
+    join(app, 'package.json'),
+    JSON.stringify({ name: 'workspace-app', engines: { node: runtime } }),
+  )
+  await writeFile(
+    manifest,
+    JSON.stringify({
+      name: 'engine-fixture',
+      private: true,
+      packageManager: `pnpm@${version}`,
+      dependencies,
+      pnpm: { engineStrict: true },
+    }),
+  )
+  await writeFile(workspace, 'packages: [packages/*]\n')
+  await migratePnpmSettings({ cwd })
+  const migrated = JSON.parse(await readFile(manifest, 'utf8'))
+  assert.deepEqual(migrated.dependencies, dependencies)
+  assert.equal(migrated.pnpm, undefined)
+  assert.equal(parse(await readFile(workspace, 'utf8')).engineStrict, true)
+  const list = run(['-r', 'list', '--depth', '-1', '--json'])
+  if (version === '11.29.1') {
+    await assert.rejects(list, { stdout: /ERR_PNPM_UNSUPPORTED_ENGINE/u })
+    return
+  }
+  const { stdout } = await list
+  assert.deepEqual(
+    JSON.parse(stdout).map(({ name }: { name: string }) => name),
+    ['engine-fixture', 'workspace-app'],
+  )
+  const install = ['install', '--lockfile-only', '--ignore-scripts']
+  await run([...install, '--no-frozen-lockfile'])
+  const lockfile = await readFile(lockPath, 'utf8')
+  assert.equal(
+    parse(lockfile).importers['.'].dependencies.node.specifier,
+    dependencies.node,
+  )
+  await run([...install, '--frozen-lockfile'])
+  assert.equal(await readFile(lockPath, 'utf8'), lockfile)
+}
 
 /**
  * Check v11 workspace validation and decimal release-age settings.
@@ -138,6 +199,12 @@ export async function verifyPnpm11_29(
     )
     if (supported) {
       assert.match(otp.stderr, /cannot be set.*"otp"/u)
+    }
+    if (version === '11.29.1' || version === '11.29.2') {
+      await rm(join(cwd, 'pnpm-lock.yaml'), { force: true })
+      await verifyPinnedRuntime(version, cwd, args =>
+        runPnpm(version, cwd, args),
+      )
     }
   } finally {
     await rm(cwd, { force: true, recursive: true })
